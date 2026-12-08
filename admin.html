@@ -1,0 +1,3339 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ShoopyMail - Admin Dashboard</title>
+<!-- 1. Supabase JS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- 2. Supabase init script -->
+<script>
+const SUPABASE_URL = 'https://hqjfghzefuxjmvngzxmu.supabase.co';
+const ADMIN_USER_ID = '392d1ab1-46fd-406a-b555-681b068c2374';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhxamZnaHplZnV4am12bmd6eG11Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU1MDg1NzcsImV4cCI6MjEwMTA4NDU3N30.PFVIVCpIS4D-3Z4y4yI35zjRmVYFrDS2wesZuGxyYh4';
+window.supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+async function settleBatchSecurely(batchId) {
+const { data, error } = await window.supabase.auth.getSession();
+if (error) throw error;
+if (!data?.session?.access_token) throw new Error('Sesi login admin berakhir. Silakan login kembali.');
+const response = await fetch('/.netlify/functions/admin-settle-batch', {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+'Authorization': 'Bearer ' + data.session.access_token
+},
+body: JSON.stringify({ batch_id: batchId })
+});
+let result;
+try {
+result = await response.json();
+} catch {
+throw new Error('Layanan settlement memberikan response yang tidak valid.');
+}
+if (!response.ok) throw new Error(result?.error || 'Settlement batch gagal.');
+return result;
+}
+async function decideWithdrawalSecurely(withdrawId, decision, notes) {
+const { data, error } = await window.supabase.auth.getSession();
+if (error) throw error;
+if (!data?.session?.access_token) throw new Error('Sesi login admin berakhir. Silakan login kembali.');
+const response = await fetch('/.netlify/functions/admin-withdrawal', {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+'Authorization': 'Bearer ' + data.session.access_token
+},
+body: JSON.stringify({ withdraw_id: withdrawId, decision, notes })
+});
+let result;
+try {
+result = await response.json();
+} catch {
+throw new Error('Layanan withdraw admin memberikan response yang tidak valid.');
+}
+if (!response.ok) throw new Error(result?.error || 'Keputusan withdraw gagal diproses.');
+return result;
+}
+</script>
+<!-- 3. Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- 4. Alpine.js -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+theme: {
+extend: {
+colors: {
+primary: '#F59E0B',
+sidebar: '#111827',
+content: '#F9FAFB',
+success: '#10B981',
+warning: '#F59E0B',
+danger: '#EF4444',
+},
+fontFamily: {
+sans: ['Inter', 'sans-serif'],
+}
+}
+}
+}
+</script>
+<!-- Google Fonts - Inter -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Inter', sans-serif; }
+[x-cloak] { display: none !important; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.admin-sidebar {
+  position: fixed;
+  z-index: 50;
+  top: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  width: 256px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,.86);
+  border-radius: 27px;
+  background: linear-gradient(145deg,rgba(255,255,255,.91),rgba(239,242,237,.78));
+  box-shadow: 0 20px 58px rgba(21,24,20,.11),inset 0 1px rgba(255,255,255,.98);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  color: #555851;
+  transition: transform .42s cubic-bezier(.22,1,.36,1),opacity .24s ease;
+}
+.admin-sidebar__header {
+  display: flex;
+  min-height: 78px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid rgba(52,55,49,.09);
+  padding: 14px 15px;
+}
+.admin-sidebar__identity { display: flex; min-width: 0; align-items: center; gap: 10px; }
+.admin-sidebar__brand-mark {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  place-items: center;
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 13px;
+  background: linear-gradient(145deg,#343632,#171815);
+  box-shadow: 0 5px 12px rgba(24,27,24,.16),inset 0 1px rgba(255,255,255,.24);
+  color: #fff;
+}
+.admin-sidebar__brand-mark svg { width: 18px; height: 18px; }
+.admin-sidebar__brand-copy { display: grid; min-width: 0; gap: 4px; }
+.admin-sidebar__brand-name { color: #242521; font: 800 14px/1 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: -.045em; white-space: nowrap; }
+.admin-sidebar__brand-caption { color: #85877f; font: 8px/1 "DM Sans",Arial,sans-serif; letter-spacing: .1em; text-transform: uppercase; }
+.admin-sidebar__badge { flex: 0 0 auto; border: 1px solid rgba(35,36,32,.09); border-radius: 99px; padding: 6px 8px; background: rgba(255,255,255,.62); color: #676a63; font: 700 8px/1 "DM Sans",Arial,sans-serif; letter-spacing: .08em; }
+.admin-sidebar__close { display: none; width: 34px; height: 34px; place-items: center; border: 1px solid rgba(35,36,32,.08); border-radius: 11px; background: rgba(255,255,255,.58); color: #555851; cursor: pointer; }
+.admin-sidebar__close svg { width: 17px; height: 17px; }
+.admin-sidebar__nav { display: flex; min-height: 0; flex: 1; flex-direction: column; gap: 5px; overflow-y: auto; overscroll-behavior: contain; padding: 13px 11px; -webkit-overflow-scrolling: touch; }
+.admin-sidebar__link {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+  border: 1px solid transparent;
+  border-radius: 15px;
+  padding: 6px 10px;
+  background: transparent;
+  color: #62655e;
+  font: 600 11px/1.3 "Manrope","DM Sans",Arial,sans-serif;
+  letter-spacing: -.01em;
+  text-align: left;
+  cursor: pointer;
+  transition: color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.admin-sidebar__link:hover { transform: translateX(2px); background: rgba(255,255,255,.62); color: #282a26; }
+.admin-sidebar__link:focus-visible,.admin-sidebar__close:focus-visible,.admin-sidebar__logout:focus-visible,.admin-mobile-topbar__toggle:focus-visible { outline: 2px solid rgba(36,38,34,.45); outline-offset: 2px; }
+.admin-sidebar__link--active { border-color: rgba(255,255,255,.78); background: linear-gradient(135deg,#343632,#191a17); box-shadow: 0 7px 18px rgba(30,33,28,.15),inset 0 1px rgba(255,255,255,.16); color: #fff; }
+.admin-sidebar__link--active:hover { background: linear-gradient(135deg,#343632,#191a17); color: #fff; }
+.admin-sidebar__icon { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border: 1px solid rgba(255,255,255,.86); border-radius: 12px; background: linear-gradient(145deg,rgba(255,255,255,.9),rgba(237,239,234,.66)); box-shadow: 0 3px 9px rgba(31,34,29,.05),inset 0 1px rgba(255,255,255,.94); color: #454841; }
+.admin-sidebar__icon svg { width: 17px; height: 17px; }
+.admin-sidebar__link--active .admin-sidebar__icon { border-color: rgba(255,255,255,.22); background: rgba(255,255,255,.12); box-shadow: inset 0 1px rgba(255,255,255,.16); color: #fff; }
+.admin-sidebar__footer { border-top: 1px solid rgba(52,55,49,.1); padding: 13px 14px max(13px,env(safe-area-inset-bottom)); }
+.admin-sidebar__email { overflow: hidden; margin-bottom: 9px; color: #73756e; font: 500 10px/1.4 "DM Sans",Arial,sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.admin-sidebar__logout { display: flex; width: 100%; min-height: 42px; align-items: center; gap: 10px; border: 1px solid rgba(164,76,66,.12); border-radius: 13px; padding: 0 11px; background: rgba(255,255,255,.56); color: #94534d; font: 600 11px/1 "Manrope","DM Sans",Arial,sans-serif; cursor: pointer; transition: background .2s ease,border-color .2s ease,transform .2s ease; }
+.admin-sidebar__logout:hover { transform: translateY(-1px); border-color: rgba(164,76,66,.2); background: rgba(255,243,241,.82); }
+.admin-sidebar__logout svg { width: 17px; height: 17px; }
+.admin-sidebar-overlay { background: rgba(20,22,20,.16); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.admin-mobile-topbar { position: sticky; z-index: 30; top: 0; display: flex; align-items: center; gap: 12px; border: 1px solid rgba(255,255,255,.86); border-radius: 0 0 18px 18px; padding: 10px 14px; background: rgba(250,250,248,.72); box-shadow: 0 8px 26px rgba(27,29,25,.07),inset 0 1px rgba(255,255,255,.96); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); color: #282a26; font: 700 12px/1 "Manrope","DM Sans",Arial,sans-serif; }
+.admin-mobile-topbar__toggle { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border: 1px solid rgba(35,36,32,.08); border-radius: 12px; background: rgba(255,255,255,.72); color: #353832; cursor: pointer; }
+.admin-mobile-topbar__toggle svg { width: 19px; height: 19px; }
+@media (min-width: 768px) {
+  .admin-sidebar { transform: translate3d(0,0,0); opacity: 1; pointer-events: auto; }
+}
+@media (max-width: 767px) {
+  .admin-sidebar { top: auto; right: 12px; bottom: 12px; left: 12px; width: auto; max-height: min(76vh,640px); border-radius: 26px; transform: translate3d(0,calc(100% + 24px),0); opacity: 0; pointer-events: none; }
+  .admin-sidebar.admin-sidebar--open { transform: translate3d(0,0,0); opacity: 1; pointer-events: auto; }
+  .admin-sidebar::before { display: block; width: 38px; height: 4px; flex: 0 0 4px; align-self: center; margin: 10px auto 3px; border-radius: 99px; background: rgba(48,50,46,.2); content: ""; }
+  .admin-sidebar__header { min-height: 66px; padding: 9px 16px 12px; }
+  .admin-sidebar__close { display: grid; }
+  .admin-sidebar__nav { padding: 9px 12px; }
+  .admin-sidebar__footer { padding: 11px 15px max(12px,env(safe-area-inset-bottom)); }
+  .admin-mobile-topbar { margin: 0 9px; padding: 9px 12px; }
+}
+.admin-content {
+  color: #252722;
+  font-family: "DM Sans", "Inter", sans-serif;
+}
+.admin-content > [x-show] { min-width: 0; }
+.admin-content > [x-show] h1 {
+  margin-bottom: 24px !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  color: #20221e !important;
+  font: 800 clamp(1.55rem, 2.2vw, 2rem)/1.2 "Manrope", "DM Sans", sans-serif !important;
+  letter-spacing: -.045em;
+}
+.admin-content > [x-show] > [class~="mb-5"] h1,
+.admin-content > [x-show] > [class~="mb-6"] h1 { margin-bottom: 0 !important; }
+.admin-content > [x-show] h2,
+.admin-content > [x-show] h3 {
+  color: #282a25;
+  font-family: "Manrope", "DM Sans", sans-serif;
+  letter-spacing: -.025em;
+}
+.admin-content > [x-show] .bg-white.rounded-xl,
+.admin-content > [x-show] .bg-white.shadow-sm,
+.admin-content > [x-show] section.bg-white,
+.admin-content > [x-show] form.bg-white {
+  border: 1px solid rgba(43, 46, 39, .09);
+  border-radius: 22px !important;
+  background: rgba(255, 255, 255, .82);
+  box-shadow: 0 14px 36px rgba(27, 30, 25, .055), inset 0 1px rgba(255, 255, 255, .92);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+#admin-dashboard .rounded-xl,
+#admin-dashboard .rounded-lg,
+#admin-accounts .rounded-xl,
+#admin-accounts .rounded-lg,
+#admin-accounts .rounded-md,
+#admin-batches .rounded-xl,
+#admin-batches .rounded-lg,
+#admin-batches .rounded-md,
+#admin-returns .rounded-xl,
+#admin-returns .rounded-lg,
+#admin-returns .rounded-md {
+  border-radius: 16px !important;
+}
+#admin-dashboard .shadow-sm,
+#admin-dashboard .dashboard-metrics,
+#admin-dashboard .dashboard-panel,
+#admin-accounts .shadow-sm,
+#admin-batches .shadow-sm,
+#admin-returns .shadow-sm {
+  box-shadow: 0 14px 36px rgba(27, 30, 25, .055), inset 0 1px rgba(255, 255, 255, .92) !important;
+}
+#admin-dashboard .dashboard-metrics {
+  gap: 14px;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+#admin-dashboard .dashboard-metrics > div {
+  min-width: 0;
+  gap: 0;
+  border: 1px solid rgba(43, 46, 39, .09);
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, .82);
+  padding: 18px;
+}
+#admin-dashboard .dashboard-metrics > div:last-child { border-right: 1px solid rgba(43, 46, 39, .09); }
+#admin-dashboard .dashboard-metrics > div > div:first-child {
+  display: grid !important;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+}
+#admin-dashboard .dashboard-metrics p:first-child { color: #777a72; font-weight: 600; }
+#admin-dashboard .dashboard-metrics p:last-child { margin-top: 6px; font-size: 1.45rem; letter-spacing: -.04em; }
+#admin-dashboard .dashboard-panel {
+  border: 1px solid rgba(43, 46, 39, .09);
+  border-radius: 20px !important;
+  background: rgba(255, 255, 255, .82);
+  padding: 22px;
+}
+#admin-dashboard .grid.mb-8 > div > div:last-child { min-width: 0; }
+#admin-dashboard .dashboard-panel h3 {
+  margin-bottom: 16px;
+  border: 0;
+  padding-bottom: 0;
+  font-size: 1rem;
+}
+.admin-content .hidden.md\:grid,
+.admin-content [class~="hidden"][class~="md:grid"] {
+  border-color: rgba(43, 46, 39, .08);
+  border-radius: 12px 12px 0 0;
+  background: rgba(244, 245, 241, .82);
+  color: #555950;
+}
+.admin-content .border-gray-200,
+.admin-content .border-gray-100,
+.admin-content .border-b { border-color: rgba(43, 46, 39, .09); }
+.returns-history-panel .min-w-full > .grid > div { min-width: 0; }
+.returns-history-panel .min-w-full > .grid > div > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-content .bg-gray-50 { background-color: rgba(245, 246, 243, .76); }
+.admin-content .text-gray-500 { color: #74776f; }
+.admin-content input:not([type="checkbox"]):not([type="radio"]),
+.admin-content select,
+.admin-content textarea {
+  border-color: rgba(51, 54, 47, .16);
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, .88);
+  color: #252722;
+  font-family: "DM Sans", "Inter", sans-serif;
+}
+.admin-content input:not([type="checkbox"]):not([type="radio"]):focus,
+.admin-content select:focus,
+.admin-content textarea:focus {
+  border-color: rgba(102, 105, 94, .55);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(93, 97, 84, .1);
+}
+.admin-content button {
+  border-radius: 12px;
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.admin-content button:not(:disabled):hover { filter: brightness(.98); }
+.admin-content button:not(:disabled):active { transform: scale(.985); }
+.admin-content .overflow-x-auto { scrollbar-width: thin; scrollbar-color: rgba(80, 83, 75, .24) transparent; }
+@media (max-width: 767px) {
+  .admin-content.p-6 { padding: 18px 14px 28px; }
+  #admin-dashboard .dashboard-metrics { gap: 10px; }
+  #admin-dashboard .dashboard-metrics > div { padding: 14px; }
+  #admin-dashboard .dashboard-metrics > div:nth-child(2) { border-right: 1px solid rgba(43, 46, 39, .09); }
+  #admin-dashboard .dashboard-panel { padding: 17px; }
+  #admin-returns .returns-history-panel { padding: 16px; }
+  .returns-history-panel .min-w-full > .grid > div > span:last-child { max-width: 68%; text-align: right; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-content button { transition: none; }
+  .admin-content button:not(:disabled):active { transform: none; }
+}
+</style>
+</head>
+<body class="bg-content text-gray-900 antialiased" x-data="adminApp()">
+<!-- Loading Screen -->
+<div x-show="loading" class="fixed inset-0 z-50 flex items-center justify-center bg-content">
+<svg class="animate-spin h-10 w-10 text-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+<circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+<path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+</svg>
+</div>
+<!-- Mobile Overlay -->
+<div x-show="showMobileSidebar" x-cloak @click="showMobileSidebar = false" class="admin-sidebar-overlay fixed inset-0 z-40 md:hidden transition-opacity"></div>
+<!-- Sidebar -->
+<aside :class="showMobileSidebar ? 'admin-sidebar--open' : ''" class="admin-sidebar">
+<div class="admin-sidebar__header">
+<div class="admin-sidebar__identity">
+<span class="admin-sidebar__brand-mark" aria-hidden="true">
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 12 13l8-5.5"></path><rect x="3" y="5" width="18" height="14" rx="3"></rect></svg>
+</span>
+<span class="admin-sidebar__brand-copy">
+<span class="admin-sidebar__brand-name">ShoopyMail</span>
+<span class="admin-sidebar__brand-caption">Admin workspace</span>
+</span>
+<span class="admin-sidebar__badge">ADMIN</span>
+</div>
+<button type="button" @click="showMobileSidebar = false" class="admin-sidebar__close" aria-label="Tutup menu admin">
+<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18 18 6M6 6l12 12"></path></svg>
+</button>
+</div>
+<nav class="admin-sidebar__nav no-scrollbar" aria-label="Menu admin">
+<!-- Menus -->
+<template x-for="(item, index) in (menuItems || [])" :key="item.id || index">
+<button @click="switchMenu(item.id)"
+:class="activeMenu === item.id ? 'admin-sidebar__link--active' : ''"
+:aria-current="activeMenu === item.id ? 'page' : null"
+class="admin-sidebar__link">
+<span x-html="item.icon" class="admin-sidebar__icon" aria-hidden="true"></span>
+<span x-text="item.label"></span>
+</button>
+</template>
+</nav>
+<div class="admin-sidebar__footer">
+<div class="admin-sidebar__email" x-text="settings.admin_email || 'admin@shoopy.com'"></div>
+<button type="button" @click="logout()" class="admin-sidebar__logout">
+<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16 21 12m0 0-4-4m4 4H7m6 4v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1"></path></svg>
+Keluar
+</button>
+</div>
+</aside>
+<!-- Main Content -->
+<main class="md:ml-[272px] min-h-screen pb-12">
+<!-- Header Mobile -->
+<div class="admin-mobile-topbar md:hidden">
+<button type="button" @click="showMobileSidebar = true" class="admin-mobile-topbar__toggle" aria-label="Buka menu admin" :aria-expanded="showMobileSidebar">
+<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+</button>
+<span>Admin Panel</span>
+</div>
+<div class="admin-content p-6 md:p-8 max-w-7xl mx-auto">
+<!-- 1. DASHBOARD -->
+<div id="admin-dashboard" x-show="activeMenu === 'dashboard'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Dashboard Admin</h1>
+<!-- Ringkasan angka dalam satu tabel datar -->
+<div class="dashboard-metrics grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex items-center">
+<div class="p-3 rounded-lg bg-blue-50 text-blue-600 mr-4">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-500">Worker Aktif</p>
+<p class="text-2xl font-bold text-gray-900" x-text="stats.total_active_workers || 0"></p>
+</div>
+</div>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex items-center">
+<div class="p-3 rounded-lg bg-yellow-50 text-yellow-600 mr-4">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-500">Akun Menunggu QC</p>
+<p class="text-2xl font-bold text-gray-900" x-text="stats.pending_accounts || 0"></p>
+</div>
+</div>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex items-center">
+<div class="p-3 rounded-lg bg-green-50 text-green-600 mr-4">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08-.402-2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-500">Total Profit</p>
+<p class="text-2xl font-bold text-gray-900" x-text="formatRupiah(stats.total_profit || 0)"></p>
+</div>
+</div>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex items-center">
+<div class="p-3 rounded-lg bg-red-50 text-red-600 mr-4">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+</div>
+<div>
+<p class="text-sm font-medium text-gray-500">Withdraw Menunggu</p>
+<p class="text-2xl font-bold text-gray-900" x-text="(stats.pending_withdrawals || 0) + ' req'"></p>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+<!-- Chart Line -->
+<div class="dashboard-panel bg-white rounded-xl shadow-sm border border-gray-200 p-6 lg:col-span-2">
+<h3 class="text-lg font-bold text-gray-900 mb-4">Profit Harian (30 Hari Terakhir)</h3>
+<div class="relative h-[300px] w-full">
+<canvas id="profitChart"></canvas>
+</div>
+</div>
+<!-- Chart Pie -->
+<div class="dashboard-panel bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h3 class="text-lg font-bold text-gray-900 mb-4">Distribusi Status Akun</h3>
+<div class="relative h-[250px] w-full flex justify-center">
+<canvas id="statusChart"></canvas>
+</div>
+</div>
+</div>
+<!-- Batch Terakhir & Profit Summary -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="dashboard-panel bg-white rounded-xl shadow-sm border border-gray-200 p-6 lg:col-span-2">
+<h3 class="text-lg font-bold text-gray-900 mb-4">5 Batch Terakhir</h3>
+<div class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-2">Kode</div>
+<div class="col-span-3">Buyer</div>
+<div class="col-span-2">Total Akun</div>
+<div class="col-span-3">Profit</div>
+<div class="col-span-2">Status</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(b, index) in (recentBatches || [])" :key="b.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Kode</span>
+<span x-text="b.batch_code"></span>
+</div>
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Buyer</span>
+<span x-text="b.buyer_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Total Akun</span>
+<span x-text="b.total_submitted"></span>
+</div>
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Profit</span>
+<span class="font-medium" :class="(b.total_profit || 0) >= 0 ? 'text-success' : 'text-danger'" x-text="formatRupiah(b.total_profit)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Status</span>
+<span :class="getStatusBadge(b.status)" class="px-2.5 py-1 text-xs rounded-full font-medium" x-text="getStatusLabel(b.status)"></span>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!recentBatches || recentBatches.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada data ditemukan.
+</div>
+</div>
+</div>
+</div>
+<div class="dashboard-panel bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h3 class="text-lg font-bold text-gray-900 mb-4">Summary Keuangan</h3>
+<div class="space-y-4">
+<div class="flex justify-between items-center py-2 border-b border-gray-100">
+<span class="text-gray-500 text-sm">Total Revenue</span>
+<span class="font-bold text-gray-900" x-text="formatRupiah(profitSummary.total_revenue || 0)"></span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-gray-100">
+<span class="text-gray-500 text-sm">Total Worker Cost</span>
+<span class="font-bold text-gray-900" x-text="formatRupiah(profitSummary.total_worker_cost || 0)"></span>
+</div>
+<div class="flex justify-between items-center py-2 border-b border-gray-100">
+<span class="text-gray-500 text-sm">Net Profit</span>
+<span class="font-bold text-lg" :class="(profitSummary.net_profit || 0) >= 0 ? 'text-success' : 'text-danger'" x-text="formatRupiah(profitSummary.net_profit || 0)"></span>
+</div>
+<div class="flex justify-between items-center py-2">
+<span class="text-gray-500 text-sm">Avg Margin</span>
+<span class="font-bold text-primary" x-text="(profitSummary.average_margin || 0).toFixed(2) + '%'"></span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. KELOLA AKUN -->
+<div id="admin-accounts" x-show="activeMenu === 'accounts'" x-cloak>
+<div class="flex justify-between items-end mb-6">
+<h1 class="text-2xl font-bold text-gray-900">Kelola Akun</h1>
+</div>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-6">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+<div>
+<label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+<select x-model="accountsFilter" @change="accountsPage = 1; selectedAccounts = []; loadAccounts()" class="w-full border-gray-300 rounded-md text-sm focus:ring-primary focus:border-primary border p-2">
+<option value="pending">Pending</option>
+<option value="approved">Approved</option>
+<option value="qc_manual">QC Manual</option>
+</select>
+</div>
+<div>
+<label class="block text-xs font-medium text-gray-500 mb-1">Tampilkan Per Halaman</label>
+<select x-model.number="accountsPerPage" @change="accountsPage = 1; loadAccounts()" class="w-full border-gray-300 rounded-md text-sm focus:ring-primary focus:border-primary border p-2">
+<option value="20">20 Data</option>
+<option value="50">50 Data</option>
+<option value="100">100 Data</option>
+<option value="200">200 Data</option>
+<option value="9999">Semua (9999)</option>
+</select>
+</div>
+<div class="md:col-span-2">
+<label class="block text-xs font-medium text-gray-500 mb-1">Cari Email</label>
+<input type="text" x-model="accountsSearch" @input.debounce.500ms="accountsPage = 1; selectedAccounts = []; loadAccounts()" placeholder="email@gmail.com..." class="w-full border-gray-300 rounded-md text-sm focus:ring-primary focus:border-primary border p-2">
+</div>
+</div>
+<!-- Toolbar Pending -->
+<div x-show="accountsFilter === 'pending'" class="flex flex-wrap items-center gap-3 mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+<button @click="toggleSelectAll()" class="text-sm font-medium text-gray-700 hover:text-gray-900 border border-gray-300 bg-white px-3 py-1.5 rounded">Pilih Halaman Ini</button>
+<button @click="selectAllPendingTotal()" :disabled="processing" class="text-sm font-medium text-primary hover:text-amber-700 border border-primary/30 bg-primary/5 px-3 py-1.5 rounded flex items-center gap-2">
+<svg x-show="processing" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+Pilih Semua (<span x-text="accountsTotal"></span>)
+</button>
+<span class="text-sm text-gray-500 border-r border-gray-300 pr-3 pl-1">
+<span x-text="selectedAccounts.length"></span> dari <span x-text="accountsTotal"></span> pending terpilih
+</span>
+<button @click="openSellModal()" :disabled="selectedAccounts.length === 0 || processing" class="bg-primary hover:bg-amber-600 text-white px-3 py-1.5 rounded text-sm font-medium disabled:opacity-50">Jual Akun</button>
+</div>
+<!-- Toolbar Approved -->
+<div x-show="accountsFilter === 'approved'" class="flex items-center justify-between mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+<span class="text-sm text-gray-600"><span x-text="(accounts || []).length"></span> akun sukses</span>
+<button @click="copyAllGmail()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-sm font-medium flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+Salin Semua Gmail
+</button>
+</div>
+<!-- Toolbar QC Manual -->
+<div x-show="accountsFilter === 'qc_manual'" class="flex flex-col gap-3 mb-4 p-3 bg-amber-50 rounded-lg border border-amber-200">
+<div class="flex flex-wrap items-center gap-3">
+<button @click="toggleSelectAll()" class="text-sm font-medium text-gray-700 hover:text-gray-900 border border-gray-300 bg-white px-3 py-1.5 rounded">Pilih Halaman Ini</button>
+<button @click="selectAllPendingTotal()" :disabled="processing" class="text-sm font-medium text-primary hover:text-amber-700 border border-primary/30 bg-primary/5 px-3 py-1.5 rounded flex items-center gap-2">
+<svg x-show="processing" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+Pilih Semua (<span x-text="accountsTotal"></span>)
+</button>
+<span class="text-sm text-gray-500 border-r border-gray-300 pr-3 pl-1">
+<span x-text="selectedAccounts.length"></span> dari <span x-text="accountsTotal"></span> pending terpilih
+</span>
+<button @click="copyAllPendingGmail()" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded text-sm font-medium flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path></svg>
+Salin Semua Gmail
+</button>
+</div>
+<div class="flex flex-col md:flex-row gap-3 md:items-center">
+<input type="text" x-model="qcRejectReason" placeholder="Alasan tolak QC manual (opsional, default: QC Manual ditolak oleh admin)" class="flex-1 border-gray-300 rounded-md text-sm focus:ring-danger focus:border-danger border p-2">
+<button @click="rejectPendingAccounts(selectedAccounts)" :disabled="selectedAccounts.length === 0 || processing" class="bg-danger hover:bg-red-600 text-white px-3 py-1.5 rounded text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2">
+<svg x-show="processing" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+Tolak Terpilih (<span x-text="selectedAccounts.length"></span>)
+</button>
+</div>
+<div class="border-t border-amber-200 pt-3 space-y-3">
+<label class="block text-sm font-medium text-gray-700" for="bulk-qc-reject-emails">Bulk Tolak QC Manual</label>
+<textarea id="bulk-qc-reject-emails" x-model="bulkQcRejectEmails" rows="4" placeholder="Tempel daftar email Gmail, satu email per baris" class="w-full border-gray-300 rounded-md text-sm focus:ring-danger focus:border-danger border p-2"></textarea>
+<div class="flex flex-col md:flex-row gap-3 md:items-center">
+<input type="text" x-model="qcRejectReason" placeholder="Alasan Tolak QC Manual (opsional, default: QC Manual ditolak oleh admin)" class="flex-1 border-gray-300 rounded-md text-sm focus:ring-danger focus:border-danger border p-2">
+<button @click="bulkRejectQCManual()" :disabled="!bulkQcRejectEmails.trim() || processing" class="bg-danger hover:bg-red-600 text-white px-3 py-2 rounded text-sm font-medium disabled:opacity-50 flex items-center justify-center gap-2">
+<svg x-show="processing" class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l-2.647z"></path></svg>
+Proses Bulk Tolak QC Manual
+</button>
+</div>
+</div>
+<p class="text-xs text-amber-700">Catatan: akun yang ditolak di QC Manual akan langsung berubah menjadi status <b>Retur</b> di tampilan worker tanpa perlu masuk batch.</p>
+</div>
+
+<div class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-1" x-show="accountsFilter === 'pending' || accountsFilter === 'qc_manual'"></div>
+<div :class="(accountsFilter === 'pending' || accountsFilter === 'qc_manual') ? 'col-span-4' : 'col-span-5'">Email Gmail</div>
+<div class="col-span-3">Worker</div>
+<div class="col-span-2" x-show="accountsFilter !== 'qc_manual'">Status</div>
+<div class="col-span-2">Tgl Submit</div>
+<div class="col-span-2" x-show="accountsFilter === 'qc_manual'">Aksi</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(acc, index) in (accounts || [])" :key="acc.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-1 flex items-center justify-between md:block" x-show="accountsFilter === 'pending' || accountsFilter === 'qc_manual'">
+<span class="md:hidden text-xs font-medium text-gray-500">Pilih</span>
+<input type="checkbox" :checked="selectedAccounts.includes(acc.id)" @change="toggleSelectAccount(acc.id)" class="rounded text-primary focus:ring-primary">
+</div>
+<div class="flex items-center justify-between md:block" :class="(accountsFilter === 'pending' || accountsFilter === 'qc_manual') ? 'col-span-4' : 'col-span-5'">
+<span class="md:hidden text-xs font-medium text-gray-500">Email</span>
+<span class="font-medium text-gray-900" x-text="acc.gmail_email"></span>
+</div>
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Worker</span>
+<span x-text="acc.workers?.full_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block" x-show="accountsFilter !== 'qc_manual'">
+<span class="md:hidden text-xs font-medium text-gray-500">Status</span>
+<span :class="getStatusBadge(acc.status)" class="px-2 py-1 text-xs rounded-full font-medium" x-text="getStatusLabel(acc.status)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Tanggal</span>
+<span class="text-xs" x-text="formatDate(acc.created_at)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-end md:justify-center" x-show="accountsFilter === 'qc_manual'">
+<span class="md:hidden text-xs font-medium text-gray-500">Aksi</span>
+<button @click="rejectPendingAccounts([acc.id])" class="bg-danger text-white text-xs px-2 py-1 rounded font-medium hover:bg-red-600 transition">TOLAK</button>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!accounts || accounts.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada data ditemukan.
+</div>
+</div>
+</div>
+<!-- Pagination Controls -->
+<div class="mt-4 flex justify-between items-center text-sm text-gray-500">
+<span>Total: <span x-text="accountsTotal"></span> data</span>
+<div class="flex gap-2">
+<button @click="if(accountsPage > 1) { accountsPage--; loadAccounts(); }" :disabled="accountsPage <= 1" class="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">Prev</button>
+<span class="px-3 py-1" x-text="'Hal ' + accountsPage"></span>
+<button @click="accountsPage++; loadAccounts();" :disabled="(accountsPage * accountsPerPage) >= accountsTotal" class="px-3 py-1 border rounded hover:bg-gray-50 disabled:opacity-50">Next</button>
+</div>
+</div>
+</div>
+</div>
+<!-- 3. BATCH & PENJUALAN -->
+<div id="admin-batches" x-show="activeMenu === 'batches'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Batch & Penjualan</h1>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 mb-8">
+<h2 class="text-lg font-bold text-gray-900 mb-4">Buat Batch Baru</h2>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Batch Code</label>
+<input type="text" x-model="newBatch.code" placeholder="BATCH-001" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Nama Buyer</label>
+<input type="text" x-model="newBatch.buyer_name" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Kontak Buyer</label>
+<input type="text" x-model="newBatch.buyer_contact" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Harga/Akun (Rp)</label>
+<input type="number" x-model="newBatch.buyer_price" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+</div>
+<button @click="createBatch()" :disabled="processing" class="bg-primary hover:bg-amber-600 text-white font-medium px-4 py-2 rounded-lg transition-colors">Buat Batch</button>
+</div>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4">Daftar Batch</h2>
+<div class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-1">Batch</div>
+<div class="col-span-2">Buyer</div>
+<div class="col-span-2 md:text-center">Akun</div>
+<div class="col-span-2 md:text-right">Revenue</div>
+<div class="col-span-2 md:text-right">Profit</div>
+<div class="col-span-1 md:text-center">Status</div>
+<div class="col-span-2 md:text-center">Aksi</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(b, index) in (batches || [])" :key="b.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center md:items-center text-sm text-gray-600">
+<div class="col-span-1 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Batch</span>
+<span class="font-medium text-gray-900" x-text="b.batch_code"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Buyer</span>
+<span x-text="b.buyer_name"></span>
+</div>
+<div class="col-span-2 flex items-start justify-between md:block md:text-center mt-1 md:mt-0">
+<span class="md:hidden text-xs font-medium text-gray-500">Akun</span>
+<div class="text-xs text-right md:text-center">
+Sub: <span x-text="b.total_submitted"></span><br>
+Sukses: <span class="font-bold text-success" x-text="b.total_success"></span><br>
+Retur: <span class="text-danger" x-text="b.total_returned"></span>
+</div>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block md:text-right">
+<span class="md:hidden text-xs font-medium text-gray-500">Revenue</span>
+<span x-text="formatRupiah(b.total_revenue)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block md:text-right">
+<span class="md:hidden text-xs font-medium text-gray-500">Profit</span>
+<span class="font-medium" :class="(b.total_profit || 0) >= 0 ? 'text-success' : 'text-danger'" x-text="formatRupiah(b.total_profit)"></span>
+</div>
+<div class="col-span-1 flex items-center justify-between md:block md:text-center">
+<span class="md:hidden text-xs font-medium text-gray-500">Status</span>
+<span :class="getStatusBadge(b.status)" class="px-2 py-1 text-xs rounded-full font-medium" x-text="getStatusLabel(b.status)"></span>
+</div>
+<div class="col-span-1 md:col-span-2 flex items-center justify-between md:block md:text-center mt-2 md:mt-0">
+<span class="md:hidden text-xs font-medium text-gray-500">Aksi</span>
+<div class="flex flex-col gap-1.5 items-stretch w-full">
+<button x-show="b.status === 'open'" @click="openCompleteModal(b)" class="bg-warning text-white text-xs px-2 py-1 rounded font-medium hover:bg-amber-600 transition whitespace-nowrap text-center">Selesaikan</button>
+<button x-show="b.status === 'open'" @click="openEditBuyerModal(b)" class="bg-blue-600 text-white text-xs px-2 py-1 rounded font-medium hover:bg-blue-700 transition whitespace-nowrap text-center">Edit Harga</button>
+<button @click="copyBatchSuccessEmails(b.id)" class="bg-success text-white text-xs px-2 py-1 rounded font-medium hover:bg-emerald-600 transition whitespace-nowrap text-center">Salin Gmail</button>
+<button x-show="b.status === 'open'" @click="openBatchTaxModal(b)" class="bg-purple-600 text-white text-xs px-2 py-1 rounded font-medium hover:bg-purple-700 transition whitespace-nowrap text-center">Pajak</button>
+</div>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!batches || batches.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada data ditemukan.
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 4. PROSES RETUR -->
+<div id="admin-returns" x-show="activeMenu === 'returns'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Proses Retur</h1>
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+<div class="lg:col-span-1 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4">Input Retur</h2>
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Pilih Batch (Open)</label>
+<select x-model="returBatchId" @change="returBatchId = $event.target.value" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary" x-html="'<option value=\'\'>-- Pilih Batch --</option>' + (batches || []).filter(b => b.status === 'open').map(b => '<option value=&quot;' + b.id + '&quot;>' + b.batch_code + ' (' + b.buyer_name + ')</option>').join('')"></select>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Email Gmail (1 per baris)</label>
+<textarea x-model="returEmails" rows="5" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary text-sm"></textarea>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Alasan Retur</label>
+<input type="text" x-model="returReason" placeholder="Minta OTP, dll..." class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<button @click="processReturns()" :disabled="processing" class="w-full bg-danger hover:bg-red-600 text-white font-medium px-4 py-2 rounded-lg transition-colors">Proses Retur</button>
+</div>
+<!-- Result -->
+<div x-show="returResult !== null" class="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-lg text-sm">
+<p class="font-bold mb-2">Hasil Proses:</p>
+<p class="text-success">Berhasil: <span x-text="returResult?.success?.length || 0"></span> akun</p>
+<p class="text-danger">Gagal/Tidak Ditemukan: <span x-text="returResult?.notFound?.length || 0"></span> akun</p>
+</div>
+</div>
+<div class="returns-history-panel lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4">Riwayat Retur</h2>
+<div x-show="returnsError" role="alert" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+<span x-text="returnsError"></span>
+<button type="button" @click="loadReturnsHistory(returnsPage)" :disabled="returnsLoading" class="border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-800 disabled:opacity-50">Coba lagi</button>
+</div>
+<div x-show="returnsLoading" role="status" class="mb-3 rounded-xl bg-gray-50 px-4 py-3 text-sm text-gray-500">Memuat riwayat retur...</div>
+<div class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-3 py-2 text-sm font-semibold">
+<div class="col-span-3">Email</div>
+<div class="col-span-3">Worker</div>
+<div class="col-span-2">Batch</div>
+<div class="col-span-2">Alasan</div>
+<div class="col-span-2">Tgl</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(r, index) in (returnsHistory || [])" :key="r.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-3 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Email</span>
+<span class="font-medium text-gray-900" x-text="r.accounts?.gmail_email"></span>
+</div>
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Worker</span>
+<span x-text="r.workers?.full_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Batch</span>
+<span x-text="r.batches?.batch_code"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Alasan</span>
+<span class="text-danger" x-text="r.reason"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Tgl</span>
+<span class="text-xs" x-text="formatDate(r.returned_at)"></span>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!returnsLoading && !returnsError && (!returnsHistory || returnsHistory.length === 0)" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada data retur.
+</div>
+</div>
+</div>
+<div x-show="returnsTotal > 0" class="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+<p class="text-xs text-gray-500">
+Menampilkan <span x-text="((returnsPage - 1) * returnsPerPage) + 1"></span>–<span x-text="Math.min(returnsPage * returnsPerPage, returnsTotal)"></span>
+dari <span x-text="returnsTotal"></span> riwayat
+</p>
+<div class="flex items-center justify-between gap-2 sm:justify-end">
+<button type="button" @click="loadReturnsHistory(returnsPage - 1)" :disabled="returnsLoading || returnsPage <= 1" class="border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-45">Sebelumnya</button>
+<span class="min-w-[72px] text-center text-xs font-medium text-gray-500" x-text="'Halaman ' + returnsPage + ' / ' + Math.max(1, Math.ceil(returnsTotal / returnsPerPage))"></span>
+<button type="button" @click="loadReturnsHistory(returnsPage + 1)" :disabled="returnsLoading || returnsPage * returnsPerPage >= returnsTotal" class="border border-gray-200 bg-white px-3 py-2 text-xs font-semibold text-gray-700 disabled:cursor-not-allowed disabled:opacity-45">Berikutnya</button>
+</div>
+<form @submit.prevent="loadReturnsHistory(returnsJumpPage)" class="flex items-center justify-end gap-2">
+<label for="returns-page-jump" class="text-xs font-medium text-gray-500">Ke halaman</label>
+<input id="returns-page-jump" type="number" min="1" step="1" :max="Math.max(1, Math.ceil(returnsTotal / returnsPerPage))" x-model.number="returnsJumpPage" class="w-16 px-2 py-2 text-center text-xs">
+<button type="submit" :disabled="returnsLoading || !Number.isInteger(returnsJumpPage) || returnsJumpPage < 1 || returnsJumpPage > Math.ceil(returnsTotal / returnsPerPage)" class="bg-gray-900 px-3 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-45">Buka</button>
+</form>
+</div>
+</div>
+</div>
+</div>
+<!-- 5. WORKERS -->
+<div x-show="activeMenu === 'workers'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Kelola Workers</h1>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<div class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-2">Nama</div>
+<div class="col-span-2">Kontak</div>
+<div class="col-span-1 md:text-center">Net Sukses</div>
+<div class="col-span-2 md:text-right">Saldo</div>
+<div class="col-span-2 md:text-right">Bonus Ref</div>
+<div class="col-span-1 md:text-center">Status</div>
+<div class="col-span-2 md:text-center">Aksi</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(w, index) in (workers || [])" :key="w.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Nama</span>
+<span class="font-medium text-gray-900" x-text="w.full_name"></span>
+</div>
+<div class="col-span-2 flex items-start justify-between md:block mt-1 md:mt-0">
+<span class="md:hidden text-xs font-medium text-gray-500">Kontak</span>
+<div class="text-right md:text-left">
+<div class="text-xs" x-text="w.email"></div>
+<div class="text-xs text-gray-400" x-text="w.whatsapp"></div>
+</div>
+</div>
+<div class="col-span-1 flex items-center justify-between md:block md:text-center">
+<span class="md:hidden text-xs font-medium text-gray-500">Net Sukses</span>
+<span class="font-bold text-gray-900" x-text="w.net_success"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block md:text-right">
+<span class="md:hidden text-xs font-medium text-gray-500">Saldo</span>
+<span class="font-medium text-primary" x-text="formatRupiah(w.saldo)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block md:text-right">
+<span class="md:hidden text-xs font-medium text-gray-500">Bonus Ref</span>
+<span class="font-medium text-emerald-600" x-text="formatRupiah(w.saldo_bonus || 0)"></span>
+</div>
+<div class="col-span-1 flex items-center justify-between md:block md:text-center">
+<span class="md:hidden text-xs font-medium text-gray-500">Status</span>
+<span :class="getStatusBadge(w.status)" class="px-2 py-1 text-xs rounded-full font-medium" x-text="getStatusLabel(w.status)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-end md:justify-center space-x-1 mt-2 md:mt-0">
+<button @click="viewWorkerDetail(w)" class="text-blue-600 hover:underline text-xs font-medium">Detail</button>
+<span class="text-gray-300 mx-1">|</span>
+<button x-show="w.status === 'active'" @click="updateWorkerStatus(w.id, 'suspended')" class="text-warning hover:underline text-xs font-medium">Suspend</button>
+<button x-show="w.status === 'pending' || w.status === 'suspended'" @click="updateWorkerStatus(w.id, 'active')" class="text-success hover:underline text-xs font-medium">Aktifkan</button>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!workers || workers.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada data worker.
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 6. WITHDRAW REQUEST -->
+<div x-show="activeMenu === 'withdraw'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Withdraw Requests</h1>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+<div class="flex border-b border-gray-200 overflow-x-auto">
+<button @click="withdrawTab = 'pending'" :class="withdrawTab === 'pending' ? 'border-b-2 border-primary text-primary font-semibold' : 'text-gray-500 hover:text-gray-700'" class="px-4 py-4 text-sm transition-colors whitespace-nowrap">Pending (Utama)</button>
+<button @click="withdrawTab = 'referral'" :class="withdrawTab === 'referral' ? 'border-b-2 border-emerald-500 text-emerald-600 font-semibold' : 'text-gray-500 hover:text-gray-700'" class="px-4 py-4 text-sm transition-colors whitespace-nowrap">Pending (Referral)</button>
+<button @click="withdrawTab = 'history'" :class="withdrawTab === 'history' ? 'border-b-2 border-primary text-primary font-semibold' : 'text-gray-500 hover:text-gray-700'" class="px-4 py-4 text-sm transition-colors whitespace-nowrap">Riwayat</button>
+</div>
+<div class="p-6">
+<!-- Pending -->
+<div x-show="withdrawTab === 'pending'" class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-3">Worker</div>
+<div class="col-span-2">Jumlah</div>
+<div class="col-span-4">Metode & Rekening</div>
+<div class="col-span-3 md:text-center">Aksi</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(wd, index) in (withdrawRequests || [])" :key="wd.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Worker</span>
+<span class="font-medium text-gray-900" x-text="wd.workers?.full_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Jumlah</span>
+<span class="font-bold text-gray-900" x-text="formatRupiah(wd.amount)"></span>
+</div>
+<div class="col-span-4 flex items-start justify-between md:block mt-1 md:mt-0">
+<span class="md:hidden text-xs font-medium text-gray-500">Metode & Rekening</span>
+<div class="text-right md:text-left">
+<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-800 uppercase mb-1" x-text="wd.method"></span><br>
+<span x-text="wd.account_number"></span> - <span class="font-medium" x-text="wd.account_name"></span>
+</div>
+</div>
+<div class="col-span-3 flex items-center justify-end md:justify-center space-x-2 mt-2 md:mt-0">
+<button @click="openConfirmWD(wd)" class="bg-success text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-600">Confirm</button>
+<button @click="openRejectWD(wd)" class="bg-danger text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-red-600">Reject</button>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!withdrawRequests || withdrawRequests.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada request pending.
+</div>
+</div>
+</div>
+<!-- Referral Pending -->
+<div x-show="withdrawTab === 'referral'" x-cloak class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<div class="hidden md:grid grid-cols-12 gap-4 bg-emerald-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-3">Worker</div>
+<div class="col-span-2">Jumlah</div>
+<div class="col-span-4">Metode & Rekening</div>
+<div class="col-span-3 md:text-center">Aksi</div>
+</div>
+<template x-for="(wd, index) in (referralWithdrawRequests || [])" :key="wd.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Worker</span>
+<span class="font-medium text-gray-900" x-text="wd.workers?.full_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Jumlah</span>
+<span class="font-bold text-emerald-600" x-text="formatRupiah(wd.amount)"></span>
+</div>
+<div class="col-span-4 flex items-start justify-between md:block mt-1 md:mt-0">
+<span class="md:hidden text-xs font-medium text-gray-500">Metode</span>
+<div class="text-right md:text-left">
+<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-emerald-100 text-emerald-800 uppercase mb-1">Referral</span>
+<span class="inline-block px-2 py-0.5 text-[10px] font-bold rounded bg-blue-100 text-blue-800 uppercase mb-1 ml-1" x-text="wd.method"></span>
+<span x-text="wd.account_number"></span> - <span class="font-medium" x-text="wd.account_name"></span>
+</div>
+</div>
+<div class="col-span-3 flex items-center justify-end md:justify-center space-x-2 mt-2 md:mt-0">
+<button @click="openConfirmWD(wd)" class="bg-success text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-emerald-600">Confirm</button>
+<button @click="openRejectWD(wd)" class="bg-danger text-white px-3 py-1.5 rounded text-xs font-medium hover:bg-red-600">Reject</button>
+</div>
+</div>
+</template>
+<div x-show="!referralWithdrawRequests || referralWithdrawRequests.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada request referral pending.
+</div>
+</div>
+</div>
+<!-- History -->
+<div x-show="withdrawTab === 'history'" x-cloak class="overflow-x-auto">
+<div class="min-w-full flex flex-col">
+<!-- Desktop Header -->
+<div class="hidden md:grid grid-cols-12 gap-4 bg-gray-50 text-gray-900 border-b border-gray-200 px-4 py-3 text-sm font-semibold">
+<div class="col-span-3">Worker</div>
+<div class="col-span-2">Jumlah</div>
+<div class="col-span-2">Status</div>
+<div class="col-span-2">Tgl Proses</div>
+<div class="col-span-3">Catatan</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(wd, index) in (withdrawHistory || [])" :key="wd.id || index">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-4 px-4 py-3 border-b border-gray-100 hover:bg-gray-50 items-center text-sm text-gray-600">
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Worker</span>
+<span class="font-medium text-gray-900" x-text="wd.workers?.full_name"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Jumlah</span>
+<span x-text="formatRupiah(wd.amount)"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Status</span>
+<span :class="wd.status === 'approved' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'" class="px-2 py-1 text-xs rounded-full font-medium" x-text="wd.status"></span>
+</div>
+<div class="col-span-2 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Tgl Proses</span>
+<span class="text-xs" x-text="formatDate(wd.processed_at)"></span>
+</div>
+<div class="col-span-3 flex items-center justify-between md:block">
+<span class="md:hidden text-xs font-medium text-gray-500">Catatan</span>
+<span class="text-xs text-gray-500" x-text="wd.admin_notes || '-'"></span>
+</div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!withdrawHistory || withdrawHistory.length === 0" class="px-4 py-6 text-center text-gray-500 text-sm border-b border-gray-100">
+Tidak ada riwayat withdraw.
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 7. GLOBAL CHAT -->
+<div x-show="activeMenu === 'chat'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Global Chat Moderation</h1>
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col h-[calc(100vh-180px)] overflow-hidden">
+<!-- Header Chat -->
+<div class="p-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
+<div>
+<h3 class="font-bold text-gray-900">Ruang Obrolan Global</h3>
+<p class="text-xs text-gray-500">Monitoring realtime & moderasi worker</p>
+</div>
+<div class="flex items-center gap-3">
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-white border border-gray-200 rounded-full text-xs font-medium text-gray-600">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+</span>
+Live Connected
+</div>
+<div class="px-2.5 py-1 bg-blue-50 text-blue-700 border border-blue-100 rounded-full text-xs font-bold">
+<span x-text="adminChatMessages.length"></span> Pesan
+</div>
+</div>
+</div>
+<!-- Area Pesan Chat -->
+<div id="admin-chat-container" class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 scroll-smooth">
+<template x-for="msg in adminChatMessages" :key="msg.id">
+<!-- SINGLE ROOT DIV MANDATORY FOR ALPINE X-FOR -->
+<div class="group flex items-start gap-3 animate-fade-in">
+<!-- Avatar -->
+<div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold"
+:class="msg.user_id === 'system-bot' ? 'bg-indigo-100 text-indigo-600' : (msg.user_id === user?.id ? 'bg-primary/20 text-primary' : 'bg-gray-200 text-gray-600')">
+<span x-text="msg.user_name ? msg.user_name.charAt(0).toUpperCase() : '?'"></span>
+</div>
+<!-- Bubble Content -->
+<div class="flex-1 min-w-0">
+<div class="flex items-baseline justify-between gap-2 mb-0.5">
+<span class="text-sm font-bold text-gray-900 truncate" x-text="msg.user_name"></span>
+<span class="text-[10px] text-gray-400 whitespace-nowrap" x-text="new Date(msg.created_at).toLocaleTimeString('id-ID', {hour:'2-digit', minute:'2-digit'})"></span>
+</div>
+<div class="inline-block max-w-full break-words text-sm text-gray-800 bg-white p-3 rounded-r-xl rounded-bl-xl border border-gray-200 shadow-sm"
+:class="msg.user_id === 'system-bot' ? 'bg-indigo-50 border-indigo-100 text-indigo-900' : ''">
+<p x-text="msg.message"></p>
+</div>
+<!-- Action Buttons (Visible on Hover or Always for Admin) -->
+<div class="flex items-center gap-2 mt-1.5 opacity-100 md:opacity-0 group-hover:opacity-100 transition-opacity">
+<button @click="deleteMessage(msg.id)"
+class="text-[10px] font-medium text-red-600 hover:text-red-800 hover:bg-red-50 px-2 py-0.5 rounded transition flex items-center gap-1">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+Hapus
+</button>
+<template x-if="msg.user_id !== 'system-bot' && msg.user_id !== user?.id">
+<div class="flex items-center gap-1">
+<button @click="muteWorkerFromChat(msg.user_id, msg.user_name)"
+class="text-[10px] font-medium text-orange-600 hover:text-orange-800 hover:bg-orange-50 px-2 py-0.5 rounded transition flex items-center gap-1">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path></svg>
+Mute
+</button>
+<button @click="updateWorkerStatus(msg.user_id, 'banned'); deleteMessage(msg.id)"
+class="text-[10px] font-medium text-red-700 hover:text-red-900 hover:bg-red-100 px-2 py-0.5 rounded transition flex items-center gap-1 border border-red-200">
+<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+Ban
+</button>
+</div>
+</template>
+</div>
+</div>
+</div>
+</template>
+<!-- Empty State Chat -->
+<div x-show="adminChatMessages.length === 0" class="h-full flex flex-col items-center justify-center text-gray-400">
+<svg class="w-12 h-12 mb-3 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"></path></svg>
+<p class="text-sm">Belum ada pesan di global chat.</p>
+</div>
+</div>
+<!-- Form Kirim Pesan Admin -->
+<div class="p-4 bg-white border-t border-gray-200">
+<div class="flex items-end gap-3">
+<div class="flex-1 space-y-2">
+<div class="flex items-center gap-3">
+<label class="text-xs font-medium text-gray-500">Kirim Sebagai:</label>
+<div class="flex bg-gray-100 rounded-lg p-0.5">
+<button @click="adminSenderType = 'system-bot'"
+:class="adminSenderType === 'system-bot' ? 'bg-white text-indigo-600 shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+class="px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5">
+ðŸ¤– System Bot
+</button>
+<button @click="adminSenderType = 'admin'"
+:class="adminSenderType === 'admin' ? 'bg-white text-primary shadow-sm' : 'text-gray-500 hover:text-gray-700'"
+class="px-3 py-1 text-xs font-medium rounded-md transition-all flex items-center gap-1.5">
+ðŸ‘¤ Admin
+</button>
+</div>
+</div>
+<div class="relative">
+<input type="text"
+x-model="adminNewMessage"
+@keydown.enter.prevent="sendAdminChatMessage()"
+placeholder="Tulis pesan moderasi atau pengumuman..."
+class="w-full border-gray-300 border rounded-lg pl-4 pr-12 py-2.5 text-sm focus:ring-primary focus:border-primary shadow-sm">
+<button @click="sendAdminChatMessage()"
+:disabled="!adminNewMessage.trim() || processing"
+class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 bg-primary hover:bg-amber-600 text-white rounded-md transition disabled:opacity-50 disabled:cursor-not-allowed">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- SUPPORT INBOX FOR WORKERS -->
+<div x-show="activeMenu === 'support'" x-cloak>
+<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+<div>
+<h1 class="text-2xl font-bold text-gray-900">Hubungi Admin Worker</h1>
+<p class="mt-1 text-sm text-gray-500">Inbox bantuan bersama. Worker yang login dapat melihat pesan, pembaca, dan status balasan.</p>
+</div>
+<button @click="loadSupportTickets()" class="border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50">Muat Ulang</button>
+</div>
+<div x-show="supportNotice" class="mb-4 border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900" x-text="supportNotice"></div>
+<div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.1fr)_minmax(360px,0.9fr)] gap-5">
+<section class="overflow-hidden border border-gray-300 bg-white">
+<div class="grid grid-cols-[minmax(0,1fr)_90px_100px] gap-2 border-b border-gray-300 bg-gray-100 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-gray-600">
+<span>Subjek / Worker</span><span class="text-center">Dilihat</span><span class="text-center">Status</span>
+</div>
+<div x-show="supportLoading" class="px-4 py-8 text-center text-sm text-gray-500">Memuat inbox bantuan...</div>
+<div x-show="!supportLoading && supportTickets.length === 0" class="px-4 py-10 text-center text-sm text-gray-500">Belum ada laporan bantuan.</div>
+<div class="divide-y divide-gray-200">
+<template x-for="ticket in supportTickets" :key="ticket.id">
+<button @click="openAdminSupportTicket(ticket)" class="grid w-full grid-cols-[minmax(0,1fr)_90px_100px] items-center gap-2 px-3 py-3 text-left hover:bg-amber-50" :class="supportSelectedTicket && supportSelectedTicket.id === ticket.id ? 'bg-amber-50' : 'bg-white'">
+<span class="min-w-0">
+<span class="block truncate text-sm font-bold text-gray-800" x-text="ticket.subject"></span>
+<span class="mt-1 block truncate text-[11px] text-gray-500" x-text="(ticket.worker_name || 'Worker') + ' Â· ' + new Date(ticket.created_at).toLocaleString('id-ID')"></span>
+</span>
+<span class="text-center text-xs font-mono text-gray-700" x-text="ticket.view_count || 0"></span>
+<span class="mx-auto border px-2 py-1 text-[9px] font-bold" :class="ticket.status === 'replied' ? 'border-green-300 bg-green-50 text-green-800' : 'border-amber-300 bg-amber-50 text-amber-800'" x-text="ticket.status === 'replied' ? 'DIBALAS' : 'MENUNGGU'"></span>
+</button>
+</template>
+</div>
+</section>
+<section class="min-h-[420px] border border-gray-300 bg-white">
+<div class="border-b border-gray-300 bg-gray-100 px-4 py-2 text-xs font-bold uppercase tracking-wider text-gray-700">Rincian Pesan</div>
+<div x-show="!supportSelectedTicket" class="flex min-h-[360px] items-center justify-center p-8 text-center text-sm text-gray-500">Pilih pesan di daftar untuk membaca laporan dan membalas worker.</div>
+<div x-show="supportSelectedTicket" class="space-y-4 p-4">
+<div>
+<h2 class="text-lg font-bold text-gray-900" x-text="supportSelectedTicket ? supportSelectedTicket.subject : ''"></h2>
+<p class="mt-1 text-xs text-gray-500" x-text="supportSelectedTicket ? 'Dari ' + supportSelectedTicket.worker_name + ' Â· ' + new Date(supportSelectedTicket.created_at).toLocaleString('id-ID') : ''"></p>
+</div>
+<div class="whitespace-pre-wrap break-words border border-gray-200 bg-gray-50 p-3 text-sm leading-relaxed text-gray-800" x-text="supportSelectedTicket ? supportSelectedTicket.message : ''"></div>
+<div x-show="supportDetailLoading" class="text-xs text-gray-500">Mencatat pembaca dan membuka bukti...</div>
+<a x-show="supportAttachmentUrl" :href="supportAttachmentUrl" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-blue-700 underline">Buka lampiran gambar</a>
+<img x-show="supportAttachmentUrl" :src="supportAttachmentUrl" alt="Bukti dari worker" class="max-h-64 border border-gray-300 object-contain">
+<div x-show="supportSelectedTicket && supportSelectedTicket.admin_reply" class="border border-green-200 bg-green-50 p-3">
+<p class="mb-1 text-[10px] font-bold uppercase text-green-800">Balasan admin</p>
+<p class="whitespace-pre-wrap text-sm text-green-950" x-text="supportSelectedTicket ? supportSelectedTicket.admin_reply : ''"></p>
+</div>
+<form x-show="supportSelectedTicket && supportSelectedTicket.status === 'open'" @submit.prevent="sendSupportReply()" class="space-y-2 border-t border-gray-200 pt-3">
+<label class="block text-xs font-bold text-gray-700">Tulis balasan untuk worker
+<textarea x-model="supportReplyMessage" rows="4" maxlength="4000" required placeholder="Jelaskan bantuan atau langkah yang perlu dilakukan worker..." class="mt-1 w-full resize-y border border-gray-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500"></textarea>
+</label>
+<button type="submit" :disabled="processing || !supportReplyMessage.trim()" class="border border-amber-700 bg-amber-500 px-4 py-2 text-xs font-bold text-white hover:bg-amber-600 disabled:opacity-50">Kirim Balasan</button>
+</form>
+</div>
+</section>
+</div>
+</div>
+<section x-show="activeMenu === 'humanity'" x-cloak>
+<div class="mb-5">
+<h1 class="text-2xl font-bold text-gray-900">ShoopyMail for Humanity</h1>
+<p class="mt-1 text-sm text-gray-600">Unggah dan kelola dokumentasi bantuan sosial yang tampil di dashboard worker.</p>
+</div>
+<div x-show="humanityNotice" role="status" class="mb-4 border px-3 py-2 text-sm" :class="humanityNoticeType === 'error' ? 'border-red-300 bg-red-50 text-red-800' : 'border-emerald-300 bg-emerald-50 text-emerald-800'" x-text="humanityNotice"></div>
+<div class="grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(300px,0.8fr)_minmax(0,1.2fr)]">
+<form @submit.prevent="publishHumanityPost()" class="space-y-4 border border-gray-200 bg-white p-5 shadow-sm">
+<h2 class="border-b border-gray-200 pb-3 text-lg font-bold text-gray-900">Publikasikan dokumentasi</h2>
+<div>
+<label for="humanity-title" class="mb-1 block text-sm font-medium text-gray-700">Judul</label>
+<input id="humanity-title" type="text" x-model="humanityTitle" maxlength="120" required class="w-full border border-gray-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500">
+</div>
+<div>
+<label for="humanity-caption" class="mb-1 block text-sm font-medium text-gray-700">Deskripsi</label>
+<textarea id="humanity-caption" x-model="humanityCaption" maxlength="5000" rows="5" class="w-full resize-y border border-gray-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500" placeholder="Ceritakan dokumentasi bantuan sosial ini..."></textarea>
+</div>
+<div>
+<label for="humanity-instagram-url" class="mb-1 block text-sm font-medium text-gray-700">Link postingan Instagram (opsional)</label>
+<input id="humanity-instagram-url" type="url" x-model="humanityInstagramUrl" maxlength="2048" placeholder="https://www.instagram.com/p/..." class="w-full border border-gray-300 px-3 py-2 text-sm focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500">
+<p class="mt-1 text-xs text-gray-500">Worker bisa membuka postingan lengkap di Instagram dari sorotan ini.</p>
+</div>
+<div>
+<label for="humanity-image-upload" class="mb-1 block text-sm font-medium text-gray-700">Foto dokumentasi</label>
+<input id="humanity-image-upload" type="file" accept="image/jpeg,image/png,image/webp" @change="selectHumanityImage($event)" class="block w-full text-sm text-gray-600 file:mr-3 file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-gray-700">
+<p class="mt-1 text-xs text-gray-500">Format JPG, PNG, atau WEBP; maksimal 8 MB.</p>
+<img x-show="humanityImagePreview" :src="humanityImagePreview" alt="Pratinjau foto dokumentasi" class="mt-3 aspect-video w-full border border-gray-200 bg-gray-50 object-cover">
+</div>
+<button type="submit" :disabled="humanitySaving" class="w-full bg-amber-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-amber-600 disabled:cursor-wait disabled:opacity-60" x-text="humanitySaving ? 'Memublikasikan...' : 'Publikasikan'"></button>
+</form>
+<section class="border border-gray-200 bg-white shadow-sm">
+<div class="flex items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+<h2 class="text-lg font-bold text-gray-900">Dokumentasi terbit</h2>
+<button type="button" @click="loadHumanityPosts()" :disabled="humanityLoading" class="border border-gray-300 px-3 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50 disabled:opacity-50">Muat ulang</button>
+</div>
+<div x-show="humanityLoading" role="status" class="px-4 py-8 text-center text-sm text-gray-500">Memuat dokumentasi...</div>
+<div x-show="!humanityLoading && humanityPosts.length === 0" class="px-4 py-8 text-center text-sm text-gray-500">Belum ada dokumentasi yang dipublikasikan.</div>
+<div class="divide-y divide-gray-200">
+<template x-for="post in humanityPosts" :key="post.id">
+<article class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-[160px_minmax(0,1fr)]">
+<img :src="getHumanityImageUrl(post.image_path)" :alt="post.title" loading="lazy" class="aspect-video w-full border border-gray-200 bg-gray-50 object-cover">
+<div class="min-w-0">
+<p class="text-xs text-gray-500" x-text="new Date(post.created_at).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' })"></p>
+<h3 class="mt-1 font-bold text-gray-900" x-text="post.title"></h3>
+<p class="mt-1 whitespace-pre-line break-words text-sm text-gray-600" x-text="post.caption"></p>
+<a x-show="post.instagram_url" :href="post.instagram_url" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-700 underline">Buka postingan Instagram <span aria-hidden="true">↗</span></a>
+<button type="button" @click="deleteHumanityPost(post)" :disabled="humanityDeletingId !== null" class="mt-3 border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 hover:bg-red-50 disabled:opacity-50">Hapus dokumentasi</button>
+</div>
+</article>
+</template>
+</div>
+</section>
+</div>
+</section>
+<!-- 8. PENGATURAN -->
+<div x-show="activeMenu === 'settings'" x-cloak>
+<h1 class="text-2xl font-bold text-gray-900 mb-6">Pengaturan Sistem</h1>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Rules Submit -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Rules Submit Akun</h2>
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Kode Suffix</label>
+<input type="text" x-model="settings.gmail_suffix" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Password Default</label>
+<input type="text" x-model="settings.gmail_password" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Min Username</label>
+<input type="number" x-model="settings.min_username_length" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Toleransi Min</label>
+<input type="number" x-model="settings.tolerance_min_length" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+</div>
+<button @click="saveRules()" :disabled="processing" class="w-full bg-primary hover:bg-amber-600 text-white font-medium px-4 py-2 rounded-lg transition-colors mt-2">Simpan Rules</button>
+</div>
+</div>
+<!-- Worker Flat Rate -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Rate Gaji Worker (Flat Rate)</h2>
+<div class="space-y-4">
+<div class="p-3 bg-gray-50 border border-gray-200 rounded">
+<p class="text-sm font-bold text-gray-900 mb-2">Harga Mutlak Per Akun</p>
+<div>
+<label class="block text-xs font-medium text-gray-500 mb-1">Rate Gaji Worker (Rp)</label>
+<input type="number" x-model="settings.worker_rate_per_account" class="w-full border-gray-300 border p-2 text-sm rounded focus:ring-primary focus:border-primary">
+<p class="text-xs text-gray-500 mt-2">Setiap akun sukses akan dibayar dengan harga ini tanpa memandang tier.</p>
+</div>
+</div>
+<button @click="saveWorkerRate()" :disabled="processing" class="w-full bg-primary hover:bg-amber-600 text-white font-medium px-4 py-2 rounded-lg transition-colors">Simpan Rate Worker</button>
+</div>
+</div>
+<!-- Admin Account -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Admin Account</h2>
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Admin Email</label>
+<input type="email" x-model="settings.admin_email" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<button @click="saveAdminEmail()" :disabled="processing" class="bg-gray-800 hover:bg-gray-900 text-white font-medium px-4 py-2 rounded-lg transition-colors">Update Email</button>
+</div>
+</div>
+<!-- Community Links -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2">Link Komunitas</h2>
+<div class="space-y-4">
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Link Saluran WhatsApp</label>
+<input type="url" x-model="settings.whatsapp_link" placeholder="https://whatsapp.com/channel/..." class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Link Saluran Telegram</label>
+<input type="url" x-model="settings.telegram_link" placeholder="https://t.me/..." class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<button @click="saveCommunityLinks()" :disabled="processing" class="w-full bg-primary hover:bg-amber-600 text-white font-medium px-4 py-2 rounded-lg transition-colors mt-2">Simpan Link</button>
+</div>
+</div>
+<!-- Announcement / Pengumuman -->
+<div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:col-span-2">
+<h2 class="text-lg font-bold text-gray-900 mb-4 border-b pb-2 flex items-center gap-2">
+<svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+</svg>
+Pengumuman Dashboard Worker
+</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<div class="space-y-4">
+<div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg border border-gray-200">
+<div>
+<label class="block text-sm font-medium text-gray-700">Tampilkan Pengumuman</label>
+<p class="text-xs text-gray-500">Aktifkan untuk menampilkan banner di dashboard worker</p>
+</div>
+<button @click="settings.announcement.enabled = !settings.announcement.enabled"
+:class="settings.announcement?.enabled ? 'bg-primary' : 'bg-gray-300'"
+class="relative inline-flex h-6 w-11 items-center rounded-full transition-colors">
+<span :class="settings.announcement?.enabled ? 'translate-x-6' : 'translate-x-1'"
+class="inline-block h-4 w-4 transform rounded-full bg-white transition-transform"></span>
+</button>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Judul Pengumuman</label>
+<input type="text" x-model="settings.announcement.title" placeholder="Contoh: Update Sistem"
+class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Isi Pesan</label>
+<textarea x-model="settings.announcement.message" rows="3" placeholder="Tulis pengumuman untuk semua worker..."
+class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary text-sm"></textarea>
+</div>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Link (Opsional)</label>
+<input type="url" x-model="settings.announcement.link" placeholder="https://..."
+class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div class="flex items-center gap-2">
+<input type="checkbox" x-model="settings.announcement.is_new" id="isNew" class="rounded text-primary focus:ring-primary">
+<label for="isNew" class="text-sm text-gray-700">Tandai sebagai baru (tampilkan badge)</label>
+</div>
+</div>
+<!-- Preview -->
+<div>
+<label class="block text-sm font-medium text-gray-500 mb-2">Preview Tampilan</label>
+<div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+<div class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+<div class="flex items-start gap-3 p-4">
+<div class="flex-shrink-0 w-8 h-8 rounded-full bg-amber-50 border border-amber-200 flex items-center justify-center">
+<svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path>
+</svg>
+</div>
+<div class="flex-1">
+<div class="flex items-center gap-2 mb-1">
+<h3 class="text-sm font-bold text-gray-900" x-text="settings.announcement?.title || 'Pengumuman'"></h3>
+<span x-show="settings.announcement?.is_new" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-50 text-red-600 border border-red-200 uppercase">Baru</span>
+</div>
+<p class="text-sm text-gray-600" x-text="settings.announcement?.message || 'Isi pengumuman akan muncul di sini...'"></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-4 pt-4 border-t border-gray-100">
+<button @click="saveAnnouncement()" :disabled="processing" class="bg-primary hover:bg-amber-600 text-white font-medium px-6 py-2 rounded-lg transition-colors">
+Simpan Pengumuman
+</button>
+</div>
+</div>
+<!-- Danger Zone -->
+<div class="bg-white rounded-xl shadow-sm border border-red-200 p-6">
+<h2 class="text-lg font-bold text-red-600 mb-4 border-b border-red-100 pb-2">Danger Zone</h2>
+<div class="space-y-3">
+<button class="w-full bg-red-100 hover:bg-red-200 text-red-700 font-medium px-4 py-2 rounded-lg border border-red-200 transition-colors">Reset All Settings</button>
+<button class="w-full bg-yellow-100 hover:bg-yellow-200 text-yellow-800 font-medium px-4 py-2 rounded-lg border border-yellow-200 transition-colors">Export Database</button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- MODALS -->
+<!-- Modal Jual Akun -->
+<div x-show="showSellModal" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showSellModal = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4">
+<div class="p-5 border-b flex justify-between items-center">
+<h3 class="font-bold text-lg text-gray-900">Jual Akun ke Batch</h3>
+<button @click="showSellModal = false" class="text-gray-400 hover:text-gray-900">âœ•</button>
+</div>
+<div class="p-5 space-y-4">
+<p class="text-sm text-gray-600"><span x-text="selectedAccounts.length"></span> akun akan dijual.</p>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Pilih Batch (Open)</label>
+<select x-model="sellBatchId" @change="sellBatchId = $event.target.value" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary" x-html="'<option value=\'\'>-- Pilih Batch --</option>' + (openBatchesForSell || []).map(b => '<option value=&quot;' + b.id + '&quot;>' + b.batch_code + ' - ' + b.buyer_name + ' (Rp ' + (b.buyer_price_per_account || 0).toLocaleString('id-ID') + '/akun)</option>').join('')"></select>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button @click="showSellModal = false" class="px-4 py-2 border rounded font-medium hover:bg-gray-50">Batal</button>
+<button @click="sellAccounts()" :disabled="!sellBatchId || processing" class="px-4 py-2 bg-primary text-white rounded font-medium hover:bg-amber-600 disabled:opacity-50">Konfirmasi Jual</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Pajak Batch Modal -->
+<div x-show="showBatchTaxModal" x-cloak class="fixed inset-0 z-[65] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showBatchTaxModal = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4">
+<div class="p-6 border-b border-gray-200 bg-gray-50 rounded-t-xl">
+<h3 class="text-xl font-bold text-gray-900">Pajak Batch <span x-text="batchTaxData?.batch?.batch_code || ''"></span></h3>
+</div>
+<div class="p-6 space-y-4">
+<label class="block text-sm font-medium text-gray-700">Jumlah Gmail yang Diambil Sebagai Pajak
+<input type="number" min="1" step="1" x-model.number="batchTaxTarget" class="mt-1 w-full border border-gray-300 rounded-lg px-3 py-2" placeholder="Contoh: 5">
+</label>
+<div class="rounded-lg bg-purple-50 border border-purple-100 p-3 text-sm text-purple-900">Total Akun Sukses Saat Ini: <strong x-text="batchTaxData?.activeCount || 0"></strong></div>
+<div class="flex justify-end gap-3">
+<button @click="showBatchTaxModal = false" class="px-4 py-2 border rounded font-medium text-gray-600 hover:bg-gray-50">Batal</button>
+<button @click="applyBatchTax(batchTaxData?.batch?.id, batchTaxTarget)" :disabled="processing" class="px-4 py-2 bg-purple-600 text-white rounded font-medium hover:bg-purple-700 disabled:opacity-50">Proses Potong Pajak</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Complete Batch Modal -->
+<div x-show="showCompleteModal" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showCompleteModal = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto m-4">
+<div class="p-6 border-b border-gray-200 flex justify-between items-center bg-gray-50 rounded-t-xl">
+<h3 class="text-xl font-bold text-gray-900">Selesaikan Batch <span x-text="completeBatchData?.batch?.batch_code || ''"></span></h3>
+<button @click="showCompleteModal = false" class="text-gray-400 hover:text-gray-900">
+<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+</button>
+</div>
+<div class="p-6" x-show="completeBatchData !== null">
+<div class="grid grid-cols-2 gap-4 mb-6 text-sm">
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 mb-1">Total Dikirim</p>
+<p class="font-bold text-lg" x-text="completeBatchData?.batch?.total_submitted"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 mb-1">Harga Buyer/Akun</p>
+<p class="font-bold text-lg" x-text="formatRupiah(completeBatchData?.batch?.buyer_price_per_account)"></p>
+</div>
+<div class="bg-green-50 p-3 rounded border border-green-100">
+<p class="text-green-700 mb-1">Total Sukses</p>
+<p class="font-bold text-lg text-green-700" x-text="completeBatchData?.actualSuccess"></p>
+</div>
+<div class="bg-red-50 p-3 rounded border border-red-100">
+<p class="text-red-700 mb-1">Total Retur</p>
+<p class="font-bold text-lg text-red-700" x-text="completeBatchData?.actualReturned"></p>
+</div>
+</div>
+<h4 class="font-bold text-gray-900 mb-2 border-b pb-2">Detail Payout Worker</h4>
+<div class="max-h-48 overflow-y-auto mb-6 bg-white rounded border flex flex-col">
+<!-- Desktop Header -->
+<div class="grid grid-cols-4 gap-4 bg-gray-100 p-3 text-sm font-medium border-b border-gray-200 text-gray-900 sticky top-0">
+<div>Worker</div>
+<div class="text-center">Sukses</div>
+<div class="text-right">Rate</div>
+<div class="text-right">Total</div>
+</div>
+<!-- Body Loop -->
+<template x-for="(w, idx) in (completeBatchData?.workerDetails || [])" :key="w.worker_name || idx">
+<div class="grid grid-cols-4 gap-4 p-3 border-b border-gray-100 text-sm items-center hover:bg-gray-50 text-gray-600">
+<div class="font-medium text-gray-900" x-text="w.worker_name"></div>
+<div class="text-center font-bold" x-text="w.net"></div>
+<div class="text-right text-gray-500" x-text="formatRupiah(w.rate)"></div>
+<div class="text-right font-medium" x-text="formatRupiah(w.total)"></div>
+</div>
+</template>
+<!-- Empty State -->
+<div x-show="!(completeBatchData && completeBatchData.workerDetails) || completeBatchData.workerDetails.length === 0" class="px-4 py-4 text-center text-gray-500 text-sm">
+Tidak ada detail worker.
+</div>
+</div>
+<div class="space-y-2 bg-gray-50 p-4 rounded border mb-6">
+<div class="flex justify-between text-sm"><span class="text-gray-500">Estimasi Revenue:</span> <span class="font-bold" x-text="formatRupiah(completeBatchData?.totalRevenue)"></span></div>
+<div class="flex justify-between text-sm"><span class="text-gray-500">Total Worker Cost:</span> <span class="font-bold text-danger" x-text="'- ' + formatRupiah(completeBatchData?.totalCost)"></span></div>
+<div class="flex justify-between text-sm" x-show="completeBatchData?.totalReferralCost > 0"><span class="text-gray-500">Total Referral Cost (dari margin):</span> <span class="font-bold text-emerald-600" x-text="'- ' + formatRupiah(completeBatchData?.totalReferralCost)"></span></div>
+<div class="flex justify-between text-lg pt-2 border-t"><span class="font-bold text-gray-900">Estimasi Profit:</span> <span class="font-bold" :class="(completeBatchData?.profit >= 0) ? 'text-success' : 'text-danger'" x-text="formatRupiah(completeBatchData?.profit)"></span></div>
+</div>
+<!-- Preview Referral Payout -->
+<div x-show="completeBatchData?.referralDetails?.length > 0" class="mb-6">
+<h4 class="font-bold text-emerald-700 mb-2 border-b border-emerald-200 pb-2 flex items-center gap-2">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4h14M5 12a2 2 0 110-4h14a2 2 0 110 4M5 12v7a2 2 0 002 2h10a2 2 0 002-2v-7"></path></svg>
+Preview Transfer Referral
+</h4>
+<div class="bg-emerald-50 border border-emerald-100 rounded p-3 space-y-2">
+<template x-for="(ref, idx) in (completeBatchData?.referralDetails || [])" :key="idx">
+<div class="flex justify-between items-center text-sm">
+<div>
+<span class="font-medium text-gray-900" x-text="ref.uplineName"></span>
+<span class="text-gray-500 text-xs" x-text="'(dari ' + ref.downlineName + ', ' + ref.count + ' akun)'"></span>
+</div>
+<span class="font-bold text-emerald-600" x-text="formatRupiah(ref.amount)"></span>
+</div>
+</template>
+</div>
+<p class="text-xs text-gray-500 mt-2">* Referral fee diambil dari margin profit admin, bukan memotong gaji worker.</p>
+</div>
+<div x-show="!completeBatchData?.referralDetails?.length" class="mb-6 text-sm text-gray-400 italic">
+Tidak ada bonus referral untuk batch ini.
+</div>
+<div class="flex justify-end gap-3">
+<button @click="showCompleteModal = false" class="px-4 py-2 border rounded font-medium text-gray-600 hover:bg-gray-50">Batalkan</button>
+<button @click="doCompleteBatch()" :disabled="processing" class="px-4 py-2 bg-primary text-white rounded font-medium hover:bg-amber-600 flex items-center">
+<svg x-show="processing" class="animate-spin w-4 h-4 mr-2" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+Selesaikan & Masukkan Saldo
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Warning Profit Negatif -->
+<div x-show="showProfitWarning" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/60" @click="showProfitWarning = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4 border-t-4 border-danger">
+<div class="p-6">
+<div class="flex items-center text-danger mb-4">
+<svg class="w-8 h-8 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+<h3 class="text-xl font-bold">Peringatan Profit Negatif!</h3>
+</div>
+<div class="text-gray-700 text-sm space-y-2 mb-6" x-show="profitWarningData !== null">
+<p>Harga buyer: <strong x-text="formatRupiah(profitWarningData?.buyerPrice) + '/akun'"></strong></p>
+<p>Rate gaji worker: <strong x-text="formatRupiah(profitWarningData?.workerRate) + '/akun'"></strong></p>
+<p class="mt-2 text-danger font-medium bg-red-50 p-2 rounded border border-red-100">Anda akan RUGI <span x-text="formatRupiah(profitWarningData?.lossPerAccount)"></span> per akun.</p>
+</div>
+<div class="flex justify-end gap-3">
+<button @click="showProfitWarning = false" class="px-4 py-2 bg-gray-100 text-gray-700 rounded font-medium hover:bg-gray-200">Batalkan</button>
+<button @click="proceedCreateBatch()" class="px-4 py-2 bg-danger text-white rounded font-medium hover:bg-red-700">Tetap Lanjutkan</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Progress Batch Modal -->
+<div x-show="showProgressModal" x-cloak class="fixed inset-0 z-[70] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/60"></div>
+<div class="bg-white rounded-lg shadow-xl z-10 w-full max-w-md m-4 max-h-[90vh] flex flex-col">
+<div class="p-5 border-b border-gray-200">
+<h3 class="font-bold text-gray-900">Menyelesaikan Batch <span x-text="progressData.batchCode"></span></h3>
+<p class="text-xs text-gray-500 mt-1" x-text="progressData.phase === 'referral' ? 'Transfer saldo bonus referral ke upline' : 'Proses transfer saldo worker satu per satu'"></p>
+</div>
+<div class="p-5 overflow-y-auto flex-1">
+<div class="flex items-center justify-between mb-2">
+<span class="text-sm font-medium text-gray-700">Progress</span>
+<span class="text-sm font-bold text-gray-900" x-text="progressData.percent + '%'"></span>
+</div>
+<div class="w-full bg-gray-200 rounded-full h-2.5 mb-4">
+<div class="h-2.5 rounded-full transition-all duration-300" :class="progressData.phase === 'referral' ? 'bg-emerald-500' : 'bg-primary'" :style="'width: ' + progressData.percent + '%'"></div>
+</div>
+<div class="border border-gray-200 rounded bg-gray-50 p-3 max-h-72 overflow-y-auto space-y-1">
+<template x-for="(log, idx) in progressData.logs" :key="idx">
+<div>
+<!-- Sekat Referral -->
+<div x-show="log.type === 'separator'" class="py-2 my-2 border-t-2 border-dashed border-emerald-300">
+<div class="flex items-center justify-center gap-2">
+<div class="h-px bg-emerald-300 flex-1"></div>
+<span class="text-xs font-bold text-emerald-600 uppercase tracking-wider px-2">Transfer Saldo Referral</span>
+<div class="h-px bg-emerald-300 flex-1"></div>
+</div>
+</div>
+<!-- Phase Label -->
+<div x-show="log.type === 'phase'" class="py-1">
+<span class="text-xs font-semibold uppercase tracking-wider" :class="log.phase === 'referral' ? 'text-emerald-600' : 'text-gray-500'" x-text="log.label"></span>
+</div>
+<!-- Normal Transfer Log -->
+<div x-show="!log.type" class="flex justify-between items-center text-sm py-0.5">
+<div class="flex-1 mr-3">
+<span :class="log.isReferral ? 'text-emerald-700' : 'text-gray-700'" x-text="(log.isReferral ? 'ðŸŽ Referral ke ' : 'Transfer ke ') + log.name + ' â€” ' + formatRupiah(log.amount)"></span>
+</div>
+<div class="flex-shrink-0">
+<span x-show="log.status === 'processing'" class="text-gray-400 text-xs">proses...</span>
+<span x-show="log.status === 'success'" class="text-xs font-medium" :class="log.isReferral ? 'text-emerald-600' : 'text-green-600'">sukses âœ“</span>
+<span x-show="log.status === 'error'" class="text-red-600 text-xs font-medium">gagal âœ•</span>
+<span x-show="log.status === 'skipped'" class="text-gray-400 text-xs font-medium">skip</span>
+</div>
+</div>
+</div>
+</template>
+<div x-show="progressData.logs.length === 0" class="text-xs text-gray-400 text-center py-2">Memulai proses...</div>
+</div>
+</div>
+<div class="p-4 border-t border-gray-200 bg-gray-50 rounded-b-lg flex justify-end">
+<button @click="showProgressModal = false" :disabled="progressData.isRunning" :class="progressData.isRunning ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-primary text-white hover:bg-amber-600'" class="px-4 py-2 rounded text-sm font-medium transition">Tutup</button>
+</div>
+</div>
+</div>
+<!-- Edit Buyer Price Modal -->
+<div x-show="showEditBuyerModal" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showEditBuyerModal = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4">
+<div class="p-5 border-b flex justify-between items-center">
+<h3 class="font-bold text-lg text-gray-900">Ubah Harga Buyer</h3>
+<button @click="showEditBuyerModal = false" class="text-gray-400 hover:text-gray-900">âœ•</button>
+</div>
+<div class="p-5 space-y-4">
+<p class="text-sm text-gray-600">Batch: <span class="font-bold" x-text="editBuyerBatch?.batch_code"></span></p>
+<div>
+<label class="block text-sm font-medium text-gray-700 mb-1">Harga Buyer per Akun (Rp)</label>
+<input type="number" x-model="editBuyerPrice" class="w-full border-gray-300 border p-2 rounded focus:ring-primary focus:border-primary">
+</div>
+<div class="bg-yellow-50 border border-yellow-200 p-3 rounded text-xs text-yellow-800">
+<p class="font-medium">Perhatian:</p>
+<p>Perubahan harga buyer hanya mempengaruhi revenue & profit. Gaji worker tetap mengikuti rate flat yang berlaku.</p>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button @click="showEditBuyerModal = false" class="px-4 py-2 border rounded font-medium hover:bg-gray-50">Batal</button>
+<button @click="saveBuyerPrice()" :disabled="processing" class="px-4 py-2 bg-primary text-white rounded font-medium hover:bg-amber-600 disabled:opacity-50">Simpan & Kalkulasi Ulang</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Worker Detail Modal -->
+<div x-show="showWorkerDetailModal" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showWorkerDetailModal = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-lg m-4 max-h-[85vh] overflow-y-auto">
+<div class="p-5 border-b flex justify-between items-center sticky top-0 bg-white rounded-t-xl">
+<h3 class="font-bold text-lg text-gray-900">Detail Worker</h3>
+<button @click="showWorkerDetailModal = false" class="text-gray-400 hover:text-gray-900">âœ•</button>
+</div>
+<div class="p-5 space-y-4" x-show="selectedWorker !== null">
+<div class="grid grid-cols-2 gap-3 text-sm">
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Nama</p>
+<p class="font-bold" x-text="selectedWorker?.full_name"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Email</p>
+<p class="font-medium text-xs break-all" x-text="selectedWorker?.email || '-'"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">WhatsApp</p>
+<p class="font-medium" x-text="selectedWorker?.whatsapp || '-'"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Total Sukses</p>
+<p class="font-bold" x-text="selectedWorker?.net_success || 0"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Saldo Utama</p>
+<p class="font-bold text-primary" x-text="formatRupiah(selectedWorker?.saldo || 0)"></p>
+</div>
+<div class="bg-emerald-50 p-3 rounded border border-emerald-100">
+<p class="text-emerald-700 text-xs">Saldo Bonus Referral</p>
+<p class="font-bold text-emerald-600" x-text="formatRupiah(selectedWorker?.saldo_bonus || 0)"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Referral Code</p>
+<p class="font-mono text-xs" x-text="selectedWorker?.referral_code || '-'"></p>
+</div>
+<div class="bg-gray-50 p-3 rounded border">
+<p class="text-gray-500 text-xs">Status</p>
+<p class="font-medium" x-text="selectedWorker?.status || '-'"></p>
+</div>
+</div>
+<!-- Downlines -->
+<div x-show="selectedWorker?.downlines?.length > 0">
+<h4 class="text-sm font-bold text-gray-900 border-b pb-1 mb-2">Downline (<span x-text="selectedWorker?.downlines?.length"></span>)</h4>
+<div class="space-y-1 max-h-32 overflow-y-auto">
+<template x-for="(dl, idx) in (selectedWorker?.downlines || [])" :key="dl.id || idx">
+<div class="flex justify-between text-xs bg-gray-50 p-2 rounded">
+<span x-text="dl.full_name"></span>
+<span class="text-gray-400" x-text="dl.email"></span>
+</div>
+</template>
+</div>
+</div>
+<!-- Referral Earnings -->
+<div x-show="selectedWorker?.referralEarnings?.length > 0">
+<h4 class="text-sm font-bold text-emerald-700 border-b border-emerald-200 pb-1 mb-2">Riwayat Referral Earnings</h4>
+<div class="space-y-1 max-h-32 overflow-y-auto">
+<template x-for="(re, idx) in (selectedWorker?.referralEarnings || [])" :key="re.id || idx">
+<div class="flex justify-between text-xs bg-emerald-50 p-2 rounded">
+<span x-text="'Dari ' + (re.workers?.full_name || 'Worker')"></span>
+<div class="text-right">
+<span class="font-bold text-emerald-600" x-text="formatRupiah(re.amount)"></span>
+<span class="ml-1" :class="re.status === 'paid' ? 'text-green-600' : 'text-gray-400'">
+<svg x-show="re.status === 'paid'" class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+<svg x-show="re.status !== 'paid'" class="w-3.5 h-3.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+</span>
+</div>
+</div>
+</template>
+</div>
+</div>
+</div>
+<div class="p-4 border-t flex justify-end">
+<button @click="showWorkerDetailModal = false" class="px-4 py-2 bg-gray-100 text-gray-700 rounded font-medium hover:bg-gray-200">Tutup</button>
+</div>
+</div>
+</div>
+<!-- Confirm Withdraw Modal -->
+<div x-show="showConfirmWD" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showConfirmWD = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4">
+<div class="p-5 border-b flex justify-between items-center">
+<h3 class="font-bold text-lg text-gray-900">Konfirmasi Withdraw</h3>
+<button @click="showConfirmWD = false" class="text-gray-400 hover:text-gray-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+</div>
+<div class="p-5 text-sm space-y-3" x-show="confirmWDData !== null">
+<div class="grid grid-cols-2 gap-2 border-b pb-3">
+<span class="text-gray-500">Worker:</span> <span class="font-medium text-right" x-text="confirmWDData?.workers?.full_name"></span>
+<span class="text-gray-500">Jumlah:</span> <span class="font-bold text-primary text-right" x-text="formatRupiah(confirmWDData?.amount)"></span>
+<span class="text-gray-500">Metode:</span> <span class="uppercase text-right font-medium" x-text="confirmWDData?.method"></span>
+<span class="text-gray-500">No Rekening:</span> <span class="text-right" x-text="confirmWDData?.account_number"></span>
+<span class="text-gray-500">Atas Nama:</span> <span class="text-right" x-text="confirmWDData?.account_name"></span>
+</div>
+<div class="bg-gray-50 p-3 rounded">
+<div class="flex justify-between"><span class="text-gray-500">Saldo saat ini:</span><span x-text="formatRupiah(confirmWDData?.workers?.saldo)"></span></div>
+<div class="flex justify-between text-success font-bold"><span class="text-gray-900">Saldo setelah WD:</span><span x-text="formatRupiah((confirmWDData?.workers?.saldo || 0) - (confirmWDData?.amount || 0))"></span></div>
+</div>
+<div>
+<label class="block text-xs font-medium text-gray-500 mb-1">Catatan Admin (Optional)</label>
+<textarea x-model="wdNotes" rows="2" class="w-full border-gray-300 border rounded p-2 focus:ring-primary focus:border-primary"></textarea>
+</div>
+<div class="flex justify-end gap-2 pt-2">
+<button @click="showConfirmWD = false" class="px-4 py-2 border rounded font-medium hover:bg-gray-50">Batal</button>
+<button @click="doConfirmWD()" :disabled="processing" class="px-4 py-2 bg-success text-white rounded font-medium hover:bg-emerald-600">Confirm Withdraw</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Reject Withdraw Modal -->
+<div x-show="showRejectWD" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center">
+<div class="absolute inset-0 bg-black/50" @click="showRejectWD = false"></div>
+<div class="bg-white rounded-xl shadow-xl z-10 w-full max-w-md m-4">
+<div class="p-5 border-b border-red-100 bg-red-50 rounded-t-xl flex justify-between items-center">
+<h3 class="font-bold text-lg text-danger">Tolak Withdraw</h3>
+<button @click="showRejectWD = false" class="text-gray-400 hover:text-gray-900"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+</div>
+<div class="p-5 text-sm" x-show="rejectWDData !== null">
+<p class="mb-2">Worker: <span class="font-bold" x-text="rejectWDData?.workers?.full_name"></span> (Jumlah: <span class="font-bold text-danger" x-text="formatRupiah(rejectWDData?.amount)"></span>)</p>
+<div class="mb-4">
+<label class="block text-xs font-medium text-gray-700 mb-1">Alasan Penolakan (Wajib)</label>
+<textarea x-model="wdNotes" rows="3" class="w-full border-red-300 border rounded p-2 focus:ring-danger focus:border-danger bg-red-50"></textarea>
+</div>
+<div class="flex justify-end gap-2">
+<button @click="showRejectWD = false" class="px-4 py-2 border rounded font-medium hover:bg-gray-50">Batal</button>
+<button @click="doRejectWD()" :disabled="processing" class="px-4 py-2 bg-danger text-white rounded font-medium hover:bg-red-600">Tolak Withdraw</button>
+</div>
+</div>
+</div>
+</div>
+<script>
+document.addEventListener('alpine:init', () => {
+Alpine.data('adminApp', () => ({
+user: null,
+isAdmin: false,
+loading: true,
+processing: false,
+activeMenu: 'dashboard',
+showMobileSidebar: false,
+openBatchesForSell: [],
+returBatchId: '',
+showProgressModal: false,
+progressData: { current: 0, total: 0, percent: 0, logs: [], batchCode: '' },
+showEditBuyerModal: false,
+editBuyerBatch: null,
+editBuyerPrice: 0,
+// GLOBAL CHAT STATE
+adminChatMessages: [],
+adminChatPollTimer: null,
+adminNewMessage: '',
+adminSenderType: 'system-bot',
+chatSubscription: null,
+supportTickets: [],
+supportLoading: false,
+supportSelectedTicket: null,
+supportAttachmentUrl: '',
+supportDetailLoading: false,
+supportReplyMessage: '',
+supportNotice: '',
+supportPollTimer: null,
+humanityPosts: [],
+humanityLoading: false,
+humanitySaving: false,
+humanityDeletingId: null,
+humanityNotice: '',
+humanityNoticeType: 'success',
+humanityTitle: '',
+humanityCaption: '',
+humanityInstagramUrl: '',
+humanityImageFile: null,
+humanityImagePreview: '',
+menuItems: [
+{ id: 'dashboard', label: 'Dashboard', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>' },
+{ id: 'accounts', label: 'Kelola Akun', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>' },
+{ id: 'batches', label: 'Batch & Penjualan', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>' },
+{ id: 'returns', label: 'Proses Retur', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>' },
+{ id: 'workers', label: 'Workers', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>' },
+{ id: 'withdraw', label: 'Withdraw Request', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>' },
+{ id: 'humanity', label: 'ShoopyMail for Humanity', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path></svg>' },
+{ id: 'settings', label: 'Pengaturan', icon: '<svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>' }
+],
+stats: {}, profitHistory: [], recentBatches: [], profitSummary: {}, statusDistribution: { approved: 0, pending: 0, returned: 0 },
+accounts: [],
+accountsFilter: 'pending',
+accountsWorkerFilter: '',
+accountsSearch: '',
+accountsPage: 1,
+accountsPerPage: 20,
+accountsTotal: 0,
+selectedAccounts: [],
+qcRejectReason: '',
+bulkQcRejectEmails: '',
+showSellModal: false,
+sellBatchId: '',
+openBatchesForSell: [],
+batches: [], newBatch: { code: '', buyer_name: '', buyer_contact: '', buyer_price: 0 },
+showCompleteModal: false, completeBatchData: null, showProfitWarning: false, profitWarningData: null,
+returnsHistory: [], returnsPage: 1, returnsJumpPage: 1, returnsPerPage: 25, returnsTotal: 0, returnsLoading: false, returnsError: '',
+returBatchId: '', returEmails: '', returReason: '', returResult: null,
+showBatchTaxModal: false, batchTaxData: null, batchTaxTarget: 1,
+workers: [],
+showWorkerDetailModal: false,
+selectedWorker: null,
+withdrawRequests: [], withdrawHistory: [], referralWithdrawRequests: [], withdrawTab: 'pending', showConfirmWD: false, confirmWDData: null, showRejectWD: false, rejectWDData: null, wdNotes: '',
+settings: {},
+selectHumanityImage(event) {
+const file = event.target.files && event.target.files[0] ? event.target.files[0] : null;
+this.clearHumanityImage();
+this.humanityNotice = '';
+if (!file) return;
+const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+if (!allowedTypes.includes(file.type) || file.size > 8 * 1024 * 1024) {
+event.target.value = '';
+this.humanityNotice = 'Pilih gambar JPG, PNG, atau WEBP dengan ukuran maksimal 8 MB.';
+this.humanityNoticeType = 'error';
+return;
+}
+this.humanityImageFile = file;
+this.humanityImagePreview = URL.createObjectURL(file);
+},
+clearHumanityImage() {
+if (this.humanityImagePreview) URL.revokeObjectURL(this.humanityImagePreview);
+this.humanityImagePreview = '';
+this.humanityImageFile = null;
+const input = document.getElementById('humanity-image-upload');
+if (input) input.value = '';
+},
+getHumanityImageUrl(imagePath) {
+return window.supabase.storage.from('humanity-posts').getPublicUrl(imagePath).data.publicUrl;
+},
+async loadHumanityPosts() {
+this.humanityLoading = true;
+this.humanityNotice = '';
+try {
+const { data, error } = await window.supabase.from('humanity_posts')
+.select('id, title, caption, instagram_url, image_path, created_at')
+.order('created_at', { ascending: false });
+if (error) throw error;
+if (!Array.isArray(data)) throw new Error('Daftar postingan bantuan sosial tidak valid.');
+this.humanityPosts = data;
+} catch (error) {
+console.error('[loadHumanityPosts] Gagal memuat postingan:', error);
+this.humanityNotice = 'Postingan belum dapat dimuat. Pastikan migrasi security-humanity.sql sudah dijalankan di Supabase.';
+this.humanityNoticeType = 'error';
+} finally {
+this.humanityLoading = false;
+}
+},
+normalizeHumanityInstagramUrl(value) {
+const rawUrl = String(value || '').trim();
+if (!rawUrl) return null;
+try {
+const url = new URL(rawUrl);
+const allowedHosts = ['instagram.com', 'www.instagram.com', 'm.instagram.com'];
+if (url.protocol !== 'https:' || !allowedHosts.includes(url.hostname.toLowerCase()) || url.port || url.username || url.password || !/^\/(p|reel|tv|stories)\//i.test(url.pathname)) {
+return null;
+}
+return url.href;
+} catch (error) {
+return null;
+}
+},
+async publishHumanityPost() {
+if (this.humanitySaving) return;
+const title = this.humanityTitle.trim();
+const caption = this.humanityCaption.trim();
+const rawInstagramUrl = this.humanityInstagramUrl.trim();
+const instagramUrl = rawInstagramUrl ? this.normalizeHumanityInstagramUrl(rawInstagramUrl) : null;
+const imageFile = this.humanityImageFile;
+if (!title || title.length > 120 || caption.length > 5000) {
+this.humanityNotice = 'Judul wajib diisi (maksimal 120 karakter) dan deskripsi maksimal 5.000 karakter.';
+this.humanityNoticeType = 'error';
+return;
+}
+if (rawInstagramUrl && !instagramUrl) {
+this.humanityNotice = 'Gunakan tautan HTTPS langsung ke postingan, Reel, video, atau Story Instagram.';
+this.humanityNoticeType = 'error';
+return;
+}
+if (!imageFile || !['image/jpeg', 'image/png', 'image/webp'].includes(imageFile.type) || imageFile.size > 8 * 1024 * 1024) {
+this.humanityNotice = 'Pilih gambar JPG, PNG, atau WEBP dengan ukuran maksimal 8 MB.';
+this.humanityNoticeType = 'error';
+return;
+}
+this.humanitySaving = true;
+this.humanityNotice = '';
+const extension = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[imageFile.type];
+const imagePath = `${this.user.id}/${Date.now()}-${Math.random().toString(36).slice(2)}.${extension}`;
+let uploadedPath = '';
+try {
+const { error: uploadError } = await window.supabase.storage.from('humanity-posts')
+.upload(imagePath, imageFile, { cacheControl: '3600', contentType: imageFile.type, upsert: false });
+if (uploadError) throw uploadError;
+uploadedPath = imagePath;
+const { data, error } = await window.supabase.from('humanity_posts').insert({
+title,
+caption,
+instagram_url: instagramUrl,
+image_path: imagePath,
+created_by: this.user.id
+}).select('id, title, caption, instagram_url, image_path, created_at').single();
+if (error) throw error;
+if (!data) throw new Error('Postingan berhasil dikirim tetapi tidak menerima data konfirmasi.');
+this.humanityPosts = [data, ...this.humanityPosts];
+this.humanityTitle = '';
+this.humanityCaption = '';
+this.humanityInstagramUrl = '';
+this.clearHumanityImage();
+this.humanityNotice = 'Dokumentasi bantuan sosial berhasil dipublikasikan.';
+this.humanityNoticeType = 'success';
+} catch (error) {
+console.error('[publishHumanityPost] Gagal mempublikasikan dokumentasi:', error);
+if (uploadedPath) {
+try {
+const { error: cleanupError } = await window.supabase.storage.from('humanity-posts').remove([uploadedPath]);
+if (cleanupError) console.error('[publishHumanityPost] Gagal membersihkan foto yang tidak terpakai:', cleanupError);
+} catch (cleanupError) {
+console.error('[publishHumanityPost] Gagal membersihkan foto yang tidak terpakai:', cleanupError);
+}
+}
+this.humanityNotice = 'Dokumentasi gagal dipublikasikan. Periksa koneksi dan izin Supabase, lalu coba lagi.';
+this.humanityNoticeType = 'error';
+} finally {
+this.humanitySaving = false;
+}
+},
+async deleteHumanityPost(post) {
+if (!post || this.humanityDeletingId) return;
+if (!window.confirm(`Hapus dokumentasi "${post.title}"? Like pada postingan ini juga akan dihapus.`)) return;
+this.humanityDeletingId = post.id;
+this.humanityNotice = '';
+try {
+const { error } = await window.supabase.from('humanity_posts').delete().eq('id', post.id);
+if (error) throw error;
+this.humanityPosts = this.humanityPosts.filter(item => item.id !== post.id);
+let imageCleanupFailed = false;
+try {
+const { error: storageError } = await window.supabase.storage.from('humanity-posts').remove([post.image_path]);
+if (storageError) {
+console.error('[deleteHumanityPost] Postingan terhapus, tetapi foto gagal dihapus:', storageError);
+imageCleanupFailed = true;
+}
+} catch (storageError) {
+console.error('[deleteHumanityPost] Postingan terhapus, tetapi foto gagal dihapus:', storageError);
+imageCleanupFailed = true;
+}
+if (imageCleanupFailed) {
+this.humanityNotice = 'Postingan berhasil dihapus, tetapi foto di Storage gagal dibersihkan.';
+this.humanityNoticeType = 'error';
+} else {
+this.humanityNotice = 'Dokumentasi berhasil dihapus.';
+this.humanityNoticeType = 'success';
+}
+} catch (error) {
+console.error('[deleteHumanityPost] Gagal menghapus dokumentasi:', error);
+this.humanityNotice = 'Dokumentasi gagal dihapus. Periksa koneksi dan izin Supabase, lalu coba lagi.';
+this.humanityNoticeType = 'error';
+} finally {
+this.humanityDeletingId = null;
+}
+},
+async init() {
+try {
+const { data: { user } } = await window.supabase.auth.getUser();
+if (!user) { window.location.href = 'login.html'; return; }
+if (user.id !== ADMIN_USER_ID) {
+alert('Akses Ditolak. Halaman ini khusus Admin.');
+window.location.href = 'dashboard.html';
+return;
+}
+const { data: settingsData, error: settingsError } = await window.supabase.from('settings').select('*').eq('id', 1).single();
+if (settingsError) throw settingsError;
+this.user = user;
+this.settings = settingsData;
+
+// FIX: Pastikan object announcement selalu ada supaya tidak error "Cannot read properties of undefined"
+if (!this.settings.announcement || typeof this.settings.announcement !== 'object') {
+    this.settings.announcement = {
+        enabled: false,
+        title: '',
+        message: '',
+        link: '',
+        is_new: false
+    };
+}
+
+// Fallback default worker rate jika belum ada di DB
+if (typeof this.settings.worker_rate_per_account === 'undefined' || this.settings.worker_rate_per_account === null) {
+this.settings.worker_rate_per_account = 4000;
+}
+this.isAdmin = true;
+await this.loadDashboard();
+} catch (e) {
+console.error('Init error:', e);
+} finally {
+this.loading = false;
+}
+},
+async switchMenu(menu) {
+if (menu === 'chat' || menu === 'support') {
+this.showMobileSidebar = false;
+return;
+}
+this.activeMenu = menu;
+this.showMobileSidebar = false;
+if (menu === 'dashboard') await this.loadDashboard();
+if (menu === 'accounts') { this.accountsPage = 1; await this.loadAccounts(); }
+if (menu === 'batches') await this.loadBatches();
+if (menu === 'returns') { await this.loadBatches(); await this.loadReturnsHistory(); }
+if (menu === 'workers') await this.loadWorkers();
+if (menu === 'withdraw') await this.loadWithdrawRequests();
+if (menu === 'humanity') await this.loadHumanityPosts();
+if (this.adminChatPollTimer) {
+clearInterval(this.adminChatPollTimer);
+this.adminChatPollTimer = null;
+}
+if (this.supportPollTimer) {
+clearInterval(this.supportPollTimer);
+this.supportPollTimer = null;
+}
+if (menu === 'settings') await this.loadSettings();
+},
+async loadDashboard() {
+const { data: summary, error: summaryError } = await window.supabase.rpc('admin_dashboard_summary');
+if (summaryError) throw summaryError;
+this.stats = summary?.stats || {};
+this.profitSummary = summary?.profit_summary || {};
+this.profitHistory = summary?.daily_profit || [];
+const { data: batchesData } = await window.supabase.from('batches').select('*').order('created_at', { ascending: false }).limit(5);
+this.recentBatches = batchesData || [];
+await this.loadStatusDistribution();
+this.$nextTick(() => {
+this.renderProfitChart();
+this.renderStatusChart();
+});
+},
+async loadStatusDistribution() {
+const { data: accounts } = await window.supabase.from('accounts').select('status');
+let approved = 0, pending = 0, returned = 0;
+(accounts || []).forEach(a => {
+if (a.status === 'approved' || a.status === 'in_batch') approved++;
+else if (a.status === 'pending') pending++;
+else if (a.status === 'returned') returned++;
+});
+this.statusDistribution = { approved, pending, returned };
+},
+renderProfitChart() {
+const ctx = document.getElementById('profitChart');
+if (!ctx) return;
+if(window.myProfitChart) window.myProfitChart.destroy();
+window.myProfitChart = new Chart(ctx, {
+type: 'line',
+data: {
+labels: this.profitHistory.map(d => d.date),
+datasets: [{
+label: 'Profit (Rp)',
+data: this.profitHistory.map(d => d.profit),
+borderColor: '#10B981',
+backgroundColor: 'rgba(16,185,129,0.1)',
+fill: true,
+tension: 0.3
+}]
+},
+options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+},
+renderStatusChart() {
+const ctx = document.getElementById('statusChart');
+if (!ctx) return;
+if(window.myStatusChart) window.myStatusChart.destroy();
+window.myStatusChart = new Chart(ctx, {
+type: 'doughnut',
+data: {
+labels: ['Approved/Sukses', 'Pending', 'Retur'],
+datasets: [{
+data: [this.statusDistribution.approved, this.statusDistribution.pending, this.statusDistribution.returned],
+backgroundColor: ['#10B981', '#F59E0B', '#EF4444']
+}]
+},
+options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+});
+},
+async getUnifiedWorkerMap() {
+const { data: workers } = await window.supabase.from('workers').select('id, full_name, email, whatsapp, saldo, saldo_bonus');
+const map = {};
+(workers || []).forEach(w => {
+if (w.id) {
+let displayName = w.full_name;
+// FIX: Jika nama kosong/null, gunakan prefix email sebagai fallback
+if (!displayName || displayName.trim() === '') {
+if (w.email && w.email.includes('@')) {
+displayName = w.email.split('@')[0];
+} else {
+displayName = 'Worker ' + w.id.substr(0, 8);
+}
+}
+map[w.id] = { ...w, full_name: displayName };
+}
+});
+return map;
+},
+async loadAccounts() {
+let query = window.supabase.from('accounts').select('*', { count: 'exact' }).order('created_at', { ascending: false });
+
+// FIX: Handle filter qc_manual -> ambil data pending
+const accountsStatusFilter = this.accountsFilter === 'qc_manual' ? 'pending' : this.accountsFilter;
+
+if (accountsStatusFilter !== 'all') query = query.eq('status', accountsStatusFilter);
+if (this.accountsSearch) query = query.ilike('gmail_email', '%' + this.accountsSearch + '%');
+const from = (this.accountsPage - 1) * this.accountsPerPage;
+const to = (this.accountsPage * this.accountsPerPage) - 1;
+const { data: accountsData, count } = await query.range(from, to);
+const workerMap = await this.getUnifiedWorkerMap();
+const accountsWithWorkers = (accountsData || []).map(acc => ({
+...acc,
+workers: workerMap[acc.user_id] || {
+full_name: acc.user_id ? (acc.user_email ? acc.user_email.split('@')[0] : 'Worker ' + acc.user_id.substr(0,8)) : 'Unknown',
+whatsapp: '-',
+email: '-'
+}
+}));
+this.accounts = accountsWithWorkers;
+this.accountsTotal = count || 0;
+// Jangan reset selectedAccounts saat load page agar bulk select lintas halaman tetap terjaga
+// Kecuali filter berubah (ditangani di watcher atau logic terpisah jika diperlukan, tapi disini kita biarkan user manage)
+},
+toggleSelectAccount(id) {
+const idx = this.selectedAccounts.indexOf(id);
+if (idx === -1) this.selectedAccounts.push(id);
+else this.selectedAccounts.splice(idx, 1);
+},
+toggleSelectAll() {
+const currentPageIds = this.accounts.map(a => a.id);
+const allSelected = currentPageIds.every(id => this.selectedAccounts.includes(id));
+if (allSelected) {
+// Hapus semua ID halaman ini dari selection
+this.selectedAccounts = this.selectedAccounts.filter(id => !currentPageIds.includes(id));
+} else {
+// Tambahkan semua ID halaman ini ke selection (hindari duplikat)
+const newSelection = new Set([...this.selectedAccounts, ...currentPageIds]);
+this.selectedAccounts = Array.from(newSelection);
+}
+},
+async selectAllPendingTotal() {
+// FIX: Izinkan select all di mode qc_manual juga
+if (!['pending', 'qc_manual'].includes(this.accountsFilter)) {
+alert('Fitur ini hanya tersedia untuk status Pending atau QC Manual');
+return;
+}
+this.processing = true;
+try {
+// Ambil semua ID akun pending tanpa limit pagination
+const { data, error } = await window.supabase
+.from('accounts')
+.select('id')
+.eq('status', 'pending');
+if (error) throw error;
+const allIds = (data || []).map(a => a.id);
+this.selectedAccounts = allIds;
+} catch (e) {
+console.error('[selectAllPendingTotal]', e);
+alert('Gagal memilih semua akun: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async openSellModal() {
+this.processing = true;
+this.sellBatchId = '';
+await this.loadBatches();
+this.openBatchesForSell = (this.batches || []).filter(b => b.status === 'open');
+this.processing = false;
+if (this.openBatchesForSell.length === 0) {
+alert('Tidak ada batch yang terbuka. Buat batch baru di menu Batch & Penjualan terlebih dahulu.');
+return;
+}
+this.showSellModal = true;
+},
+async sellAccounts() {
+if (this.processing) return;
+if (!this.sellBatchId) { alert('Pilih batch terlebih dahulu'); return; }
+if (this.selectedAccounts.length === 0) { alert('Pilih akun dulu'); return; }
+this.processing = true;
+try {
+const requestedIds = [...new Set(this.selectedAccounts)];
+const { data: eligibleAccounts, error: eligibilityError } = await window.supabase.from('accounts')
+.select('id')
+.in('id', requestedIds)
+.eq('status', 'pending')
+.is('batch_id', null);
+if (eligibilityError) throw eligibilityError;
+
+const idsToUpdate = (eligibleAccounts || []).map(account => account.id);
+const staleCount = requestedIds.length - idsToUpdate.length;
+this.selectedAccounts = idsToUpdate;
+if (idsToUpdate.length === 0) {
+await this.loadAccounts();
+alert('Pilihan sudah tidak berstatus Pending atau sudah masuk batch. Daftar diperbarui; pilih ulang akun yang masih Pending.');
+return;
+}
+if (staleCount > 0 && !confirm(`${staleCount} akun pilihan sudah tidak memenuhi syarat dan akan dilewati. Lanjutkan memasukkan ${idsToUpdate.length} akun yang masih Pending ke batch?`)) return;
+
+const { data, error } = await window.supabase.rpc('admin_assign_accounts_to_batch', {
+p_batch_id: this.sellBatchId,
+p_account_ids: idsToUpdate
+});
+if (error) throw error;
+if (Number(data) !== idsToUpdate.length) throw new Error('Jumlah akun yang dipindahkan tidak sesuai dengan pilihan.');
+this.selectedAccounts = [];
+this.showSellModal = false;
+alert('Akun berhasil dimasukkan ke batch!');
+await this.loadAccounts();
+await this.loadBatches();
+} catch (e) {
+console.error('[sellAccounts]', e);
+if (e.code === '40001') {
+this.selectedAccounts = [];
+await this.loadAccounts();
+alert('Status sebagian akun berubah saat diproses. Daftar sudah diperbarui; pilih ulang akun yang masih Pending.');
+} else {
+alert('Error: ' + e.message);
+}
+} finally {
+this.processing = false;
+}
+},
+copyAllGmail() {
+const emails = (this.accounts || []).map(a => a.gmail_email).filter(Boolean).join('\n');
+if (!emails) { alert('Tidak ada email untuk disalin'); return; }
+navigator.clipboard.writeText(emails).then(() => {
+alert('Semua Gmail berhasil disalin ke clipboard!');
+}).catch(() => {
+// Fallback
+const textarea = document.createElement('textarea');
+textarea.value = emails;
+document.body.appendChild(textarea);
+textarea.select();
+document.execCommand('copy');
+document.body.removeChild(textarea);
+alert('Semua Gmail berhasil disalin!');
+});
+},
+
+// FITUR BARU: Salin Semua Gmail Pending (untuk QC Manual)
+async copyAllPendingGmail() {
+this.processing = true;
+try {
+const { data, error } = await window.supabase
+.from('accounts')
+.select('gmail_email')
+.eq('status', 'pending')
+.order('created_at', { ascending: false });
+
+if (error) throw error;
+
+const emails = (data || []).map(a => a.gmail_email).filter(Boolean).join('\n');
+
+if (!emails) {
+alert('Tidak ada email pending untuk disalin');
+return;
+}
+
+try {
+await navigator.clipboard.writeText(emails);
+alert('Semua Gmail pending berhasil disalin ke clipboard!');
+} catch (clipErr) {
+const textarea = document.createElement('textarea');
+textarea.value = emails;
+document.body.appendChild(textarea);
+textarea.select();
+document.execCommand('copy');
+document.body.removeChild(textarea);
+alert('Semua Gmail pending berhasil disalin!');
+}
+} catch (e) {
+console.error('[copyAllPendingGmail]', e);
+alert('Gagal menyalin: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+
+// FITUR BARU: Tolak Akun Pending (QC Manual)
+async rejectPendingAccounts(ids) {
+if (!ids || ids.length === 0) {
+alert('Pilih akun yang ingin ditolak');
+return;
+}
+
+if (!confirm(`Tolak ${ids.length} akun sebagai Retur QC Manual?`)) return;
+
+this.processing = true;
+
+try {
+const reason = (this.qcRejectReason || '').trim() || 'QC Manual ditolak oleh admin';
+const uniqueIds = [...new Set(ids)];
+const { data, error } = await window.supabase.rpc('admin_reject_pending_accounts', {
+p_account_ids: uniqueIds,
+p_reason: reason
+});
+if (error) throw error;
+if (Number(data) !== uniqueIds.length) throw new Error('Jumlah akun yang ditolak tidak sesuai dengan pilihan.');
+const totalUpdated = Number(data) || 0;
+
+// Hapus ID yang sudah diproses dari selection
+this.selectedAccounts = this.selectedAccounts.filter(id => !uniqueIds.includes(id));
+
+if (this.accountsFilter === 'qc_manual') {
+this.qcRejectReason = '';
+}
+
+alert(`Berhasil menolak ${totalUpdated} akun sebagai retur.`);
+
+await this.loadAccounts();
+await this.loadDashboard();
+} catch (e) {
+console.error('[rejectPendingAccounts]', e);
+alert('Error: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+
+async bulkRejectQCManual() {
+const emails = [...new Set((this.bulkQcRejectEmails || '').split(/\r?\n/).map(email => email.trim().toLowerCase()).filter(Boolean))];
+if (emails.length === 0) {
+alert('Masukkan minimal satu email Gmail');
+return;
+}
+if (!confirm(`Tolak akun QC Manual untuk ${emails.length} email?`)) return;
+
+this.processing = true;
+const results = { success: [], failed: [] };
+try {
+const pendingAccounts = [];
+const FETCH_PAGE_SIZE = 500;
+for (let from = 0; ; from += FETCH_PAGE_SIZE) {
+const { data, error: fetchError } = await window.supabase.from('accounts')
+.select('id, gmail_email, batch_id')
+.eq('status', 'pending')
+.range(from, from + FETCH_PAGE_SIZE - 1);
+if (fetchError) throw fetchError;
+pendingAccounts.push(...(data || []));
+if (!data || data.length < FETCH_PAGE_SIZE) break;
+}
+
+const pendingByEmail = new Map();
+(pendingAccounts || []).forEach(account => {
+const normalizedEmail = (account.gmail_email || '').trim().toLowerCase();
+if (normalizedEmail && !pendingByEmail.has(normalizedEmail)) pendingByEmail.set(normalizedEmail, account);
+});
+const reason = (this.qcRejectReason || '').trim() || 'QC Manual ditolak oleh admin';
+const matchedAccounts = [];
+emails.forEach(email => {
+const account = pendingByEmail.get(email);
+if (account) matchedAccounts.push({ ...account, inputEmail: email });
+else results.failed.push(email + ' (tidak ditemukan atau bukan pending)');
+});
+
+if (matchedAccounts.length) {
+const { data, error: updateError } = await window.supabase.rpc('admin_reject_pending_accounts', {
+p_account_ids: matchedAccounts.map(account => account.id),
+p_reason: reason
+});
+if (updateError) {
+matchedAccounts.forEach(account => results.failed.push(account.inputEmail + ' (error: ' + updateError.message + ')'));
+} else if (Number(data) !== matchedAccounts.length) {
+matchedAccounts.forEach(account => results.failed.push(account.inputEmail + ' (jumlah hasil tidak sesuai)'));
+} else {
+matchedAccounts.forEach(account => results.success.push(account.inputEmail));
+const rejectedIds = new Set(matchedAccounts.map(account => account.id));
+this.selectedAccounts = this.selectedAccounts.filter(id => !rejectedIds.has(id));
+}
+}
+
+this.bulkQcRejectEmails = '';
+this.qcRejectReason = '';
+const failedList = results.failed.length ? '\nEmail tidak ditemukan/gagal:\n' + results.failed.join('\n') : '';
+alert(`Berhasil menolak ${results.success.length} dari ${emails.length} email.${failedList}`);
+await this.loadAccounts();
+await this.loadDashboard();
+} catch (e) {
+console.error('[bulkRejectQCManual]', e);
+alert('Error proses Bulk Tolak QC Manual: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+
+async loadBatches() {
+try {
+const { data, error } = await window.supabase.from('batches').select('*').order('created_at', { ascending: false });
+if (error) {
+console.error('[loadBatches] Error:', error);
+alert('Gagal memuat data batch: ' + error.message);
+return;
+}
+const batches = data || [];
+// Re-calculate statistik real-time untuk batch yang masih open
+for (let b of batches) {
+if (b.status === 'open') {
+const { data: accs, error: accountError } = await window.supabase.from('accounts')
+.select('status')
+.eq('batch_id', b.id);
+if (accountError) throw accountError;
+const totalSubmitted = (accs || []).length;
+const totalSuccess = (accs || []).filter(a => a.status === 'in_batch' || a.status === 'approved').length;
+const totalReturned = (accs || []).filter(a => a.status === 'returned').length;
+const workerRate = Number(this.settings.worker_rate_per_account || 4000);
+b.total_submitted = totalSubmitted;
+b.total_success = totalSuccess;
+b.total_returned = totalReturned;
+b.total_revenue = totalSuccess * (b.buyer_price_per_account || 0);
+b.total_worker_cost = totalSuccess * workerRate;
+b.total_profit = b.total_revenue - b.total_worker_cost;
+}
+}
+this.batches = batches;
+console.log('[loadBatches] Loaded', this.batches.length, 'batches');
+} catch (e) {
+console.error('[loadBatches] Exception:', e);
+alert('Gagal memuat statistik batch: ' + e.message);
+}
+},
+async createBatch() {
+await this.loadSettings(); // PASTIKAN RATE TERBARU
+if (!this.newBatch.code || !this.newBatch.buyer_price) { alert('Lengkapi form'); return; }
+const workerRate = Number(this.settings.worker_rate_per_account || 4000);
+if (Number(this.newBatch.buyer_price) < workerRate) {
+this.profitWarningData = {
+buyerPrice: this.newBatch.buyer_price,
+workerRate: workerRate,
+lossPerAccount: workerRate - Number(this.newBatch.buyer_price)
+};
+this.showProfitWarning = true;
+return;
+}
+await this.proceedCreateBatch();
+},
+async proceedCreateBatch() {
+this.showProfitWarning = false;
+this.processing = true;
+const { data, error } = await window.supabase.from('batches').insert([{
+batch_code: this.newBatch.code,
+buyer_name: this.newBatch.buyer_name,
+buyer_contact: this.newBatch.buyer_contact,
+buyer_price_per_account: this.newBatch.buyer_price,
+status: 'open',
+total_submitted: 0,
+total_success: 0,
+total_returned: 0,
+total_revenue: 0,
+total_worker_cost: 0,
+total_profit: 0,
+created_at: new Date().toISOString()
+}]).select().single();
+this.processing = false;
+if (error) alert('Error: ' + error.message);
+else {
+this.newBatch = { code: '', buyer_name: '', buyer_contact: '', buyer_price: 0 };
+await this.loadBatches();
+}
+},
+async openCompleteModal(batch) {
+await this.loadSettings(); // PASTIKAN RATE TERBARU
+if (!batch || !batch.id) {
+alert('Data batch tidak valid');
+return;
+}
+this.processing = true;
+const { data: accountsData, error: accountsError } = await window.supabase.from('accounts').select('id, user_id, gmail_email, status').eq('batch_id', batch.id);
+if (accountsError) {
+this.processing = false;
+alert('Data akun batch tidak dapat dimuat: ' + accountsError.message);
+return;
+}
+const userIds = [...new Set((accountsData || []).map(a => a.user_id))];
+const workerMap = await this.getUnifiedWorkerMap();
+const workerMapGroup = {};
+(accountsData || []).forEach(acc => {
+if (!workerMapGroup[acc.user_id]) {
+const workerInfo = workerMap[acc.user_id];
+workerMapGroup[acc.user_id] = {
+worker_name: workerInfo?.full_name || 'Worker ' + (acc.user_id ? acc.user_id.substr(0,8) : 'Unknown'),
+approved: 0,
+returned: 0
+};
+}
+if (acc.status === 'in_batch' || acc.status === 'approved') workerMapGroup[acc.user_id].approved++;
+if (acc.status === 'returned') workerMapGroup[acc.user_id].returned++;
+});
+const flatRate = Number(this.settings.worker_rate_per_account || 4000);
+const workerDetails = Object.entries(workerMapGroup).map(([uid, w]) => {
+const net = w.approved;
+return { worker_id: uid, worker_name: w.worker_name, net: net, rate: flatRate, total: net * flatRate };
+}).filter(w => w.net > 0);
+const totalCost = workerDetails.reduce((sum, w) => sum + w.total, 0);
+const actualSuccess = (accountsData || []).filter(a => a.status === 'in_batch' || a.status === 'approved').length;
+const actualReturned = (accountsData || []).filter(a => a.status === 'returned').length;
+const totalRevenue = actualSuccess * (batch.buyer_price_per_account || 0);
+// Kalkulasi referral earnings
+const referralDetails = [];
+const REFERRAL_FEE = 200;
+let totalReferralCost = 0;
+for (const [uid, wGroup] of Object.entries(workerMapGroup)) {
+const net = wGroup.approved;
+if (net <= 0) continue;
+// Cek apakah worker ini punya upline
+const { data: workerInfo } = await window.supabase
+.from('workers')
+.select('referred_by')
+.eq('id', uid)
+.single();
+if (workerInfo?.referred_by) {
+// Get upline name
+const uplineId = workerInfo.referred_by;
+const uplineName = workerMap[uplineId]?.full_name || 'Upline';
+const refAmount = net * REFERRAL_FEE;
+referralDetails.push({
+uplineId: uplineId,
+uplineName: uplineName,
+downlineId: uid,
+downlineName: wGroup.worker_name,
+count: net,
+amount: refAmount
+});
+totalReferralCost += refAmount;
+}
+}
+this.completeBatchData = {
+batch, workerDetails, totalCost, totalRevenue,
+profit: totalRevenue - totalCost,
+actualSuccess, actualReturned,
+referralDetails, totalReferralCost
+};
+this.showCompleteModal = true;
+this.processing = false;
+},
+async manualCompleteBatch(batchId) {
+try {
+const batchCode = this.completeBatchData?.batch?.batch_code || batchId;
+this.showProgressModal = true;
+this.progressData = { current: 0, total: 1, percent: 0, logs: [], batchCode, phase: 'worker', isRunning: true };
+this.progressData.logs.push({ type: 'phase', phase: 'worker', label: 'Settlement atomik worker dan referral' });
+const result = await settleBatchSecurely(batchId);
+const workerNames = new Map(
+(this.completeBatchData?.workerDetails || []).map(worker => [worker.worker_id, worker.worker_name])
+);
+(result.workers || []).forEach(worker => {
+this.progressData.logs.push({
+name: workerNames.get(worker.worker_id) || ('Worker ' + String(worker.worker_id).slice(0, 8)),
+amount: worker.amount,
+status: 'success'
+});
+});
+(result.referrals || []).forEach(referral => {
+this.progressData.logs.push({
+name: 'Referral ' + String(referral.upline_id).slice(0, 8) + ' (dari ' + String(referral.downline_id).slice(0, 8) + ')',
+amount: referral.amount,
+status: referral.unlocked ? 'success' : 'skipped',
+isReferral: true
+});
+});
+if (result.already_completed) {
+this.progressData.logs.push({
+type: 'phase',
+phase: 'worker',
+label: 'Batch sudah pernah diselesaikan; saldo tidak ditambahkan ulang.'
+});
+}
+this.progressData.current = 1;
+this.progressData.total = 1;
+this.progressData.percent = 100;
+this.progressData.isRunning = false;
+return true;
+} catch (e) {
+console.error('[manualCompleteBatch] Fatal error:', e);
+alert('Error saat menyelesaikan batch: ' + e.message);
+if (this.progressData) this.progressData.isRunning = false;
+return false;
+}
+},
+openEditBuyerModal(batch) {
+this.editBuyerBatch = batch;
+this.editBuyerPrice = batch.buyer_price_per_account || 0;
+this.showEditBuyerModal = true;
+},
+async saveBuyerPrice() {
+if (!this.editBuyerBatch || !this.editBuyerPrice) return;
+this.processing = true;
+try {
+if (this.editBuyerBatch.status !== 'open') throw new Error('Harga buyer hanya dapat diubah saat batch masih open.');
+const batchId = this.editBuyerBatch.id;
+const newPrice = Number(this.editBuyerPrice);
+// Ambil statistik akun di batch ini
+const { data: accounts, error: accountsError } = await window.supabase.from('accounts')
+.select('user_id, status')
+.eq('batch_id', batchId);
+if (accountsError) throw accountsError;
+const activeAccounts = (accounts || []).filter(a => a.status === 'in_batch' || a.status === 'approved');
+const totalSuccess = activeAccounts.length;
+const totalSubmitted = (accounts || []).length;
+const totalReturned = (accounts || []).filter(a => a.status === 'returned').length;
+// Hitung ulang worker cost pakai flat rate terbaru
+await this.loadSettings();
+const flatRate = Number(this.settings.worker_rate_per_account || 4000);
+const workerStats = {};
+(activeAccounts || []).forEach(a => {
+if (!workerStats[a.user_id]) workerStats[a.user_id] = 0;
+workerStats[a.user_id]++;
+});
+let totalCost = 0;
+Object.entries(workerStats).forEach(([uid, count]) => {
+totalCost += count * flatRate;
+});
+const totalRevenue = totalSuccess * newPrice;
+const totalProfit = totalRevenue - totalCost;
+const { error } = await window.supabase.from('batches').update({
+buyer_price_per_account: newPrice,
+total_submitted: totalSubmitted,
+total_success: totalSuccess,
+total_returned: totalReturned,
+total_revenue: totalRevenue,
+total_worker_cost: totalCost,
+total_profit: totalProfit
+}).eq('id', batchId);
+if (error) throw error;
+this.showEditBuyerModal = false;
+this.editBuyerBatch = null;
+alert('Harga buyer berhasil diubah dan profit dikalkulasi ulang!');
+await this.loadBatches();
+await this.loadDashboard();
+} catch (e) {
+alert('Error: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async doCompleteBatch() {
+this.processing = true;
+try {
+const batchId = this.completeBatchData?.batch?.id;
+if (!batchId) {
+alert('Batch ID tidak ditemukan');
+return;
+}
+const success = await this.manualCompleteBatch(batchId);
+if (!success) {
+this.processing = false;
+return;
+}
+this.showCompleteModal = false;
+this.completeBatchData = null;
+await this.loadBatches();
+await this.loadDashboard();
+} catch (e) {
+console.error('[doCompleteBatch] Fatal error:', e);
+alert('Error saat menyelesaikan batch: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async loadReturnsHistory(page = this.returnsPage) {
+const parsedPage = Number(page);
+const requestedPage = Number.isFinite(parsedPage) ? Math.max(1, Math.floor(parsedPage)) : 1;
+const from = (requestedPage - 1) * this.returnsPerPage;
+const to = from + this.returnsPerPage - 1;
+this.returnsLoading = true;
+this.returnsError = '';
+try {
+const { data: returnsData, count, error } = await window.supabase
+.from('returns')
+.select('id, reason, returned_at, accounts(id, gmail_email, user_id), batches(batch_code)', { count: 'exact' })
+.order('returned_at', { ascending: false })
+.order('id', { ascending: false })
+.range(from, to);
+if (error) throw error;
+
+const workerIds = [...new Set((returnsData || []).map(r => r.accounts?.user_id).filter(Boolean))];
+let workerMap = {};
+if (workerIds.length) {
+const { data: workers, error: workersError } = await window.supabase
+.from('workers')
+.select('id, full_name, email')
+.in('id', workerIds);
+if (workersError) throw workersError;
+workerMap = (workers || []).reduce((map, worker) => {
+let fullName = worker.full_name;
+if (!fullName || fullName.trim() === '') {
+fullName = worker.email && worker.email.includes('@')
+? worker.email.split('@')[0]
+: 'Worker ' + worker.id.substr(0, 8);
+}
+map[worker.id] = { full_name: fullName };
+return map;
+}, {});
+}
+
+this.returnsHistory = (returnsData || []).map(r => ({
+...r,
+workers: workerMap[r.accounts?.user_id] || { full_name: 'Unknown' }
+}));
+this.returnsTotal = count || 0;
+this.returnsPage = requestedPage;
+this.returnsJumpPage = requestedPage;
+} catch (error) {
+console.error('[loadReturnsHistory] Error:', error);
+this.returnsHistory = [];
+this.returnsTotal = 0;
+this.returnsError = 'Gagal memuat riwayat retur: ' + (error.message || 'Terjadi kesalahan.');
+} finally {
+this.returnsLoading = false;
+}
+},
+async openBatchTaxModal(batch) {
+if (!batch?.id) { alert('Data batch tidak valid'); return; }
+if (batch.status !== 'open') { alert('Potongan pajak hanya dapat diproses pada batch yang masih open.'); return; }
+this.processing = true;
+try {
+const { data, error } = await window.supabase.from('accounts')
+.select('id, user_id, gmail_email, status')
+.eq('batch_id', batch.id)
+.in('status', ['in_batch', 'approved']);
+if (error) throw error;
+this.batchTaxData = { batch, activeCount: (data || []).length };
+this.batchTaxTarget = 1;
+this.showBatchTaxModal = true;
+} catch (e) {
+console.error('[openBatchTaxModal]', e);
+alert('Gagal memuat akun batch: ' + e.message);
+} finally { this.processing = false; }
+},
+async applyBatchTax(batchId, targetTaxCount) {
+const target = Number(targetTaxCount);
+if (!batchId || !Number.isInteger(target) || target < 1) {
+alert('Masukkan jumlah pajak minimal 1 akun.');
+return;
+}
+this.processing = true;
+try {
+const { data: accounts, error: accountError } = await window.supabase.from('accounts')
+.select('id, user_id, gmail_email, status')
+.eq('batch_id', batchId)
+.in('status', ['in_batch', 'approved']);
+if (accountError) throw accountError;
+const grouped = new Map();
+for (const account of accounts || []) {
+const key = account.user_id || 'unknown';
+if (!grouped.has(key)) grouped.set(key, []);
+grouped.get(key).push(account);
+}
+const queues = [];
+for (const [userId, workerAccounts] of grouped) {
+const count = workerAccounts.length;
+const capacity = count === 1 ? 0 : count <= 4 ? 1 : Math.floor(count / 2);
+if (!capacity) continue;
+const shuffled = [...workerAccounts].sort(() => Math.random() - 0.5);
+queues.push({ userId, name: '', eligible: shuffled.slice(0, capacity) });
+}
+// Acak seluruh akun yang masih berada dalam kuota aman tiap worker.
+const eligibleAccounts = queues.flatMap(queue => queue.eligible.map(account => ({ account, userId: queue.userId })));
+for (let i = eligibleAccounts.length - 1; i > 0; i--) {
+const j = Math.floor(Math.random() * (i + 1));
+[eligibleAccounts[i], eligibleAccounts[j]] = [eligibleAccounts[j], eligibleAccounts[i]];
+}
+const selected = eligibleAccounts.slice(0, target);
+if (!selected.length) { alert('Tidak ada kapasitas pajak yang adil untuk batch ini.'); return; }
+const limited = selected.length < target;
+if (limited && !confirm(`Kapasitas pajak adil hanya ${selected.length} akun dari permintaan ${target}. Lanjutkan dengan jumlah maksimal yang tersedia?`)) return;
+const workerMap = await this.getUnifiedWorkerMap();
+const selectedIds = selected.map(item => item.account.id);
+const { data, error } = await window.supabase.rpc('admin_return_accounts', {
+p_batch_id: batchId,
+p_account_ids: selectedIds,
+p_reason: 'Potongan Pajak Batch Admin'
+});
+if (error) throw error;
+const updatedCount = Number(data) || 0;
+if (updatedCount !== selectedIds.length) throw new Error('Jumlah akun yang diproses tidak sesuai dengan pilihan.');
+const workerCounts = new Map();
+for (const item of selected) {
+const account = item.account;
+workerCounts.set(account.user_id || 'unknown', (workerCounts.get(account.user_id || 'unknown') || 0) + 1);
+}
+const summary = [...workerCounts].map(([uid, count]) => `${workerMap[uid]?.full_name || ('Worker ' + (uid === 'unknown' ? 'Unknown' : uid.slice(0, 8)))}: ${count}`).join(', ');
+this.showBatchTaxModal = false;
+alert(`Berhasil memajaki ${updatedCount} akun.${limited ? ` Permintaan ${target}, kapasitas adil ${selected.length}.` : ''}\nWorker: ${summary}`);
+await this.loadBatches();
+await this.loadDashboard();
+} catch (e) {
+console.error('[applyBatchTax]', e);
+alert('Gagal memproses pajak batch: ' + e.message);
+} finally { this.processing = false; }
+},
+async processReturns() {
+if (!this.returBatchId || !this.returEmails) {
+alert('Pilih batch dan masukkan email retur');
+return;
+}
+this.processing = true;
+const emails = [...new Set(this.returEmails.split('\n').map(e => e.trim().toLowerCase()).filter(e => e))];
+const results = { success: [], notFound: [] };
+try {
+const { data: batchAccounts, error: accountsError } = await window.supabase.from('accounts')
+.select('id, gmail_email, user_id, status')
+.eq('batch_id', this.returBatchId)
+.in('status', ['in_batch', 'approved']);
+if (accountsError) throw accountsError;
+const emailMap = {};
+(batchAccounts || []).forEach(a => {
+if (a.gmail_email) emailMap[a.gmail_email.toLowerCase().trim()] = a;
+});
+const matched = emails.filter(email => emailMap[email]);
+results.notFound.push(...emails.filter(email => !emailMap[email]));
+const matchedIds = matched.map(email => emailMap[email].id);
+if (matchedIds.length) {
+const { data, error } = await window.supabase.rpc('admin_return_accounts', {
+p_batch_id: this.returBatchId,
+p_account_ids: matchedIds,
+p_reason: this.returReason || 'Retur'
+});
+if (error) throw error;
+if (Number(data) !== matchedIds.length) throw new Error('Jumlah akun retur tidak sesuai; transaksi dibatalkan.');
+results.success.push(...matched);
+}
+this.returResult = results;
+this.returEmails = '';
+await this.loadReturnsHistory();
+await this.loadBatches();
+} catch (e) {
+console.error('[processReturns] Error:', e);
+alert('Error proses retur: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async loadWorkers() {
+console.log('[loadWorkers] Starting...');
+// Priority 1: workers table (with saldo_bonus)
+const { data: workersData, error: wErr } = await window.supabase.from('workers').select('id, full_name, email, whatsapp, saldo, saldo_bonus, referral_code, referred_by, status').order('created_at', { ascending: false });
+console.log('[loadWorkers] workers result:', workersData, 'error:', wErr);
+if (workersData && workersData.length > 0) {
+const { data: accData } = await window.supabase.from('accounts').select('user_id, status').eq('status', 'approved');
+const successCount = {};
+(accData || []).forEach(a => { successCount[a.user_id] = (successCount[a.user_id] || 0) + 1; });
+this.workers = workersData.map(w => {
+let name = w.full_name;
+if (!name || name.trim() === '') {
+if (w.email && w.email.includes('@')) name = w.email.split('@')[0];
+else name = 'Worker ' + w.id.substr(0,8);
+}
+return {
+...w,
+full_name: name,
+net_success: successCount[w.id] || 0
+};
+});
+console.log('[loadWorkers] Loaded from workers:', this.workers.length);
+return;
+}
+this.workers = [];
+},
+async updateWorkerStatus(workerId, newStatus) {
+if (!['active', 'suspended'].includes(newStatus)) {
+alert('Status worker tidak valid.');
+return;
+}
+const action = newStatus === 'active' ? 'mengaktifkan' : 'menangguhkan';
+if (!confirm(`Yakin ingin ${action} worker ini?`)) return;
+try {
+const { error } = await window.supabase.from('workers')
+.update({ status: newStatus })
+.eq('id', workerId);
+if (error) throw error;
+await this.loadWorkers();
+} catch (e) {
+console.error('[updateWorkerStatus]', e);
+alert('Gagal mengubah status worker: ' + e.message);
+}
+},
+async copyBatchSuccessEmails(batchId) {
+try {
+const { data, error } = await window.supabase.from('accounts')
+.select('gmail_email')
+.eq('batch_id', batchId)
+.in('status', ['in_batch', 'approved']);
+if (error) { alert('Error: ' + error.message); return; }
+const emails = (data || []).map(a => a.gmail_email).filter(Boolean).join('\n');
+if (!emails) { alert('Tidak ada akun sukses di batch ini'); return; }
+await navigator.clipboard.writeText(emails);
+alert('Berhasil salin ' + data.length + ' akun sukses ke clipboard!');
+} catch (e) {
+alert('Gagal menyalin: ' + e.message);
+}
+},
+async viewWorkerDetail(worker) {
+this.selectedWorker = { ...worker, referralEarnings: [], downlines: [] };
+this.showWorkerDetailModal = true;
+try {
+// Fetch referral earnings as upline
+const { data: earnings } = await window.supabase
+.from('referral_earnings')
+.select('*, workers!downline_id(full_name)')
+.eq('upline_id', worker.id)
+.order('created_at', { ascending: false });
+this.selectedWorker.referralEarnings = earnings || [];
+// Fetch downlines (workers referred by this worker)
+const { data: downlines } = await window.supabase
+.from('workers')
+.select('id, full_name, email')
+.eq('referred_by', worker.id);
+this.selectedWorker.downlines = downlines || [];
+} catch (e) {
+console.error('[viewWorkerDetail]', e);
+}
+},
+async loadWithdrawRequests() {
+const { data: pending } = await window.supabase.from('withdraw_requests')
+.select('*')
+.eq('status', 'pending')
+.or('type.is.null,type.neq.referral')
+.order('created_at', { ascending: false });
+const { data: pendingReferral } = await window.supabase.from('withdraw_requests')
+.select('*')
+.eq('status', 'pending')
+.eq('type', 'referral')
+.order('created_at', { ascending: false });
+const { data: history } = await window.supabase.from('withdraw_requests')
+.select('*')
+.in('status', ['approved', 'rejected'])
+.order('processed_at', { ascending: false })
+.limit(50);
+const workerMap = await this.getUnifiedWorkerMap();
+this.withdrawRequests = (pending || []).map(wd => ({
+...wd,
+workers: workerMap[wd.worker_id] || { full_name: 'Worker ' + (wd.worker_id ? wd.worker_id.substr(0,8) : 'Unknown'), email: '-', saldo: 0 }
+}));
+this.referralWithdrawRequests = (pendingReferral || []).map(wd => ({
+...wd,
+workers: workerMap[wd.worker_id] || { full_name: 'Worker ' + (wd.worker_id ? wd.worker_id.substr(0,8) : 'Unknown'), email: '-', saldo_bonus: 0 }
+}));
+this.withdrawHistory = (history || []).map(wd => ({
+...wd,
+workers: workerMap[wd.worker_id] || { full_name: 'Worker ' + (wd.worker_id ? wd.worker_id.substr(0,8) : 'Unknown'), email: '-' }
+}));
+},
+openConfirmWD(request) { this.confirmWDData = request; this.wdNotes = ''; this.showConfirmWD = true; },
+openRejectWD(request) { this.rejectWDData = request; this.wdNotes = ''; this.showRejectWD = true; },
+async doConfirmWD() {
+this.processing = true;
+try {
+const wd = this.confirmWDData;
+if (!wd) { alert('Data withdraw tidak valid'); return; }
+await decideWithdrawalSecurely(wd.id, 'approved', this.wdNotes || '');
+this.showConfirmWD = false;
+this.confirmWDData = null;
+await this.loadWithdrawRequests();
+alert('Withdraw berhasil dikonfirmasi!');
+} catch (e) {
+alert('Error: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async doRejectWD() {
+if (!this.wdNotes) { alert('Alasan wajib diisi'); return; }
+this.processing = true;
+try {
+const wd = this.rejectWDData;
+if (!wd) throw new Error('Data withdraw tidak valid.');
+await decideWithdrawalSecurely(wd.id, 'rejected', this.wdNotes);
+this.showRejectWD = false;
+this.rejectWDData = null;
+await this.loadWithdrawRequests();
+alert('Withdraw ditolak dan saldo dikembalikan ke worker!');
+} catch (e) {
+alert('Error: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async loadSettings() {
+const { data, error } = await window.supabase.from('settings').select('*').eq('id', 1).single();
+if (error) console.error('[loadSettings]', error);
+this.settings = data || {};
+
+// FIX: Pastikan object announcement selalu ada
+if (!this.settings.announcement || typeof this.settings.announcement !== 'object') {
+    this.settings.announcement = {
+        enabled: false,
+        title: '',
+        message: '',
+        link: '',
+        is_new: false
+    };
+}
+
+// Pastikan worker_rate_per_account selalu ada
+if (typeof this.settings.worker_rate_per_account === 'undefined' || this.settings.worker_rate_per_account === null) {
+this.settings.worker_rate_per_account = 4000;
+}
+},
+async saveRules() {
+this.processing = true;
+await window.supabase.from('settings').update({
+gmail_suffix: this.settings.gmail_suffix,
+gmail_password: this.settings.gmail_password,
+min_username_length: this.settings.min_username_length,
+tolerance_min_length: this.settings.tolerance_min_length,
+updated_at: new Date().toISOString()
+}).eq('id', 1);
+this.processing = false;
+},
+async saveWorkerRate() {
+this.processing = true;
+try {
+const { error } = await window.supabase.from('settings').update({
+worker_rate_per_account: Number(this.settings.worker_rate_per_account),
+updated_at: new Date().toISOString()
+}).eq('id', 1);
+if (error) throw error;
+// REKALKULASI SEMUA BATCH YANG SEDANG BERJALAN
+await this.recalculateOpenBatches();
+alert('Rate gaji worker berhasil disimpan dan batch yang berjalan telah dikalkulasi ulang!');
+await this.loadBatches();
+await this.loadDashboard();
+} catch (e) {
+alert('Gagal menyimpan: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async recalculateOpenBatches() {
+try {
+const { data: openBatches } = await window.supabase.from('batches')
+.select('*')
+.eq('status', 'open');
+if (!openBatches || openBatches.length === 0) return;
+const flatRate = Number(this.settings.worker_rate_per_account || 4000);
+for (const batch of openBatches) {
+const { data: accounts, error: accountError } = await window.supabase.from('accounts')
+.select('id, user_id, status')
+.eq('batch_id', batch.id)
+.in('status', ['in_batch', 'approved']);
+if (accountError) throw accountError;
+const activeAccounts = accounts || [];
+// Hitung ulang worker cost berdasarkan flat rate BARU
+const workerStats = {};
+activeAccounts.forEach(a => {
+if (!workerStats[a.user_id]) workerStats[a.user_id] = 0;
+workerStats[a.user_id]++;
+});
+let totalCost = 0;
+Object.entries(workerStats).forEach(([uid, count]) => {
+totalCost += count * flatRate;
+});
+const totalSuccess = activeAccounts.length;
+const totalRevenue = totalSuccess * (batch.buyer_price_per_account || 0);
+const totalProfit = totalRevenue - totalCost;
+const { error: updateError } = await window.supabase.from('batches').update({
+total_success: totalSuccess,
+total_revenue: totalRevenue,
+total_worker_cost: totalCost,
+total_profit: totalProfit
+}).eq('id', batch.id);
+if (updateError) throw updateError;
+}
+} catch (e) {
+console.error('[recalculateOpenBatches] Error:', e);
+}
+},
+async saveAdminEmail() {
+this.processing = true;
+await window.supabase.from('settings').update({ admin_email: this.settings.admin_email }).eq('id', 1);
+this.processing = false;
+},
+async saveCommunityLinks() {
+this.processing = true;
+try {
+const { error } = await window.supabase.from('settings').update({
+whatsapp_link: this.settings.whatsapp_link,
+telegram_link: this.settings.telegram_link,
+updated_at: new Date().toISOString()
+}).eq('id', 1);
+if (error) throw error;
+alert('Link komunitas berhasil disimpan!');
+} catch (e) {
+alert('Gagal menyimpan: ' + e.message);
+} finally {
+this.processing = false;
+}
+},
+async saveAnnouncement() {
+this.processing = true;
+try {
+const announcement = {
+enabled: !!this.settings.announcement?.enabled,
+title: this.settings.announcement?.title || '',
+message: this.settings.announcement?.message || '',
+link: this.settings.announcement?.link || '',
+is_new: !!this.settings.announcement?.is_new
+};
+const { error } = await window.supabase
+.from('settings')
+.update({
+announcement,
+updated_at: new Date().toISOString()
+})
+.eq('id', 1)
+.select('id')
+.single();
+if (error) throw error;
+// Update local state juga biar sinkron
+this.settings.announcement = announcement;
+alert('Pengumuman berhasil disimpan!');
+} catch (e) {
+alert('Gagal menyimpan: ' + e.message);
+console.error('[saveAnnouncement]', e);
+} finally {
+this.processing = false;
+}
+},
+// ================= GLOBAL CHAT METHODS =================
+async initAdminChat() {
+// Muat pesan terbaru; ambil descending agar limit berisi pesan paling baru.
+await this.loadAdminChatMessages();
+// 2. Realtime Subscription (INSERT & DELETE)
+if (this.chatSubscription) window.supabase.removeChannel(this.chatSubscription);
+this.chatSubscription = window.supabase
+.channel('admin-global-chat')
+.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+if (payload.new && !this.adminChatMessages.some(m => m.id === payload.new.id)) {
+this.adminChatMessages.push(payload.new);
+this.$nextTick(() => this.scrollToBottomAdminChat());
+}
+})
+.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'chat_messages' }, payload => {
+if (payload.old) {
+this.adminChatMessages = this.adminChatMessages.filter(m => m.id !== payload.old.id);
+}
+})
+.subscribe();
+this.$nextTick(() => this.scrollToBottomAdminChat());
+},
+async loadAdminChatMessages() {
+const previousLastId = this.adminChatMessages.length ? this.adminChatMessages[this.adminChatMessages.length - 1].id : null;
+const { data, error } = await window.supabase
+.from('chat_messages')
+.select('*')
+.order('created_at', { ascending: false })
+.limit(100);
+if (error) {
+console.error('[loadAdminChatMessages]', error);
+return;
+}
+this.adminChatMessages = (data || []).reverse();
+const latestId = this.adminChatMessages.length ? this.adminChatMessages[this.adminChatMessages.length - 1].id : null;
+if (latestId && latestId !== previousLastId) this.$nextTick(() => this.scrollToBottomAdminChat());
+},
+async loadSupportTickets() {
+this.supportLoading = this.supportTickets.length === 0;
+const { data, error } = await window.supabase.from('support_tickets')
+.select('*')
+.order('created_at', { ascending: false })
+.limit(100);
+if (error) {
+console.error('[loadSupportTickets]', error);
+this.supportNotice = 'Inbox bantuan gagal dimuat. Jalankan SQL Hubungi Admin di Supabase.';
+this.supportLoading = false;
+return;
+}
+const tickets = data || [];
+let viewRows = [];
+if (tickets.length) {
+const { data: views, error: viewError } = await window.supabase.from('support_ticket_views')
+.select('ticket_id')
+.in('ticket_id', tickets.map(ticket => ticket.id));
+if (viewError) console.error('[loadSupportTickets] View counts unavailable:', viewError);
+viewRows = views || [];
+}
+const counts = {};
+viewRows.forEach(row => { counts[row.ticket_id] = (counts[row.ticket_id] || 0) + 1; });
+this.supportTickets = tickets.map(ticket => ({ ...ticket, view_count: counts[ticket.id] || 0 }));
+if (this.supportSelectedTicket) {
+const refreshed = this.supportTickets.find(ticket => ticket.id === this.supportSelectedTicket.id);
+if (refreshed) this.supportSelectedTicket = refreshed;
+}
+this.supportLoading = false;
+},
+async openAdminSupportTicket(ticket) {
+this.supportSelectedTicket = ticket;
+this.supportAttachmentUrl = '';
+this.supportReplyMessage = '';
+this.supportDetailLoading = true;
+const { data: viewCount, error: viewError } = await window.supabase.rpc('record_support_ticket_view', { p_ticket_id: ticket.id });
+if (viewError) console.error('[openAdminSupportTicket] View could not be recorded:', viewError);
+else {
+ticket.view_count = Number(viewCount) || ticket.view_count || 0;
+const listed = this.supportTickets.find(item => item.id === ticket.id);
+if (listed) listed.view_count = ticket.view_count;
+}
+if (ticket.attachment_path) {
+const { data, error } = await window.supabase.storage.from('support-evidence').createSignedUrl(ticket.attachment_path, 3600);
+if (!error && data) this.supportAttachmentUrl = data.signedUrl;
+else console.error('[openAdminSupportTicket] Attachment could not be opened:', error);
+}
+this.supportDetailLoading = false;
+},
+async sendSupportReply() {
+if (!this.supportSelectedTicket || this.supportSelectedTicket.status !== 'open') return;
+const reply = this.supportReplyMessage.trim();
+if (!reply) return;
+this.processing = true;
+const { data, error } = await window.supabase.from('support_tickets').update({
+admin_reply: reply,
+replied_at: new Date().toISOString(),
+status: 'replied'
+}).eq('id', this.supportSelectedTicket.id).eq('status', 'open').select().single();
+if (error) {
+console.error('[sendSupportReply]', error);
+this.supportNotice = 'Balasan gagal dikirim. Periksa izin update admin pada tabel support_tickets.';
+} else {
+this.supportReplyMessage = '';
+this.supportSelectedTicket = data;
+this.supportNotice = 'Balasan berhasil dikirim. Worker dapat langsung melihatnya.';
+await this.loadSupportTickets();
+}
+this.processing = false;
+},
+scrollToBottomAdminChat() {
+const el = document.getElementById('admin-chat-container');
+if (el) el.scrollTop = el.scrollHeight;
+},
+async sendAdminChatMessage() {
+if (!this.adminNewMessage.trim()) return;
+const msgText = this.adminNewMessage.trim();
+const isBot = this.adminSenderType === 'system-bot';
+const payload = {
+user_id: isBot ? 'system-bot' : this.user.id,
+user_name: isBot ? 'System Bot' : 'Admin',
+message: msgText
+};
+const { data, error } = await window.supabase.from('chat_messages').insert(payload).select().single();
+if (error) {
+alert('Gagal mengirim pesan: ' + error.message);
+} else {
+this.adminNewMessage = '';
+if (data && !this.adminChatMessages.some(m => m.id === data.id)) {
+this.adminChatMessages.push(data);
+}
+this.$nextTick(() => this.scrollToBottomAdminChat());
+}
+},
+async deleteMessage(msgId) {
+if (!confirm('Yakin ingin menghapus pesan ini?')) return;
+const { error } = await window.supabase.from('chat_messages').delete().eq('id', msgId);
+if (error) {
+alert('Gagal menghapus pesan: ' + error.message);
+} else {
+this.adminChatMessages = this.adminChatMessages.filter(m => m.id !== msgId);
+}
+},
+async muteWorkerFromChat(workerId, workerName) {
+if (!workerId || workerId === 'system-bot') return;
+if (!confirm(`Mute worker ${workerName}?`)) return;
+const { error } = await window.supabase.from('workers').update({ status: 'suspended' }).eq('id', workerId);
+if (error) {
+alert('Gagal me-mute worker: ' + error.message);
+} else {
+alert(`Worker ${workerName} berhasil di-suspend/mute!`);
+// Kirim pengumuman otomatis ke chat
+await window.supabase.from('chat_messages').insert({
+user_id: 'system-bot',
+user_name: 'System Bot',
+message: `ðŸš« Worker ${workerName} telah di-mute oleh Admin.`
+});
+}
+},
+// ==========================================================
+async logout() { await window.supabase.auth.signOut(); window.location.href = 'login.html'; },
+formatRupiah(num) { return 'Rp ' + (num || 0).toLocaleString('id-ID'); },
+formatDate(date) { return new Date(date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }); },
+getStatusBadge(status) {
+const map = { pending: 'bg-yellow-100 text-yellow-800', approved: 'bg-green-100 text-green-800', returned: 'bg-red-100 text-red-800', rejected: 'bg-red-100 text-red-800', auto_rejected: 'bg-red-200 text-red-900', open: 'bg-yellow-100 text-yellow-800', completed: 'bg-green-100 text-green-800', cancelled: 'bg-gray-100 text-gray-800', active: 'bg-green-100 text-green-800', suspended: 'bg-yellow-100 text-yellow-800', banned: 'bg-red-100 text-red-800' };
+return map[status] || 'bg-gray-100 text-gray-800';
+},
+getStatusLabel(status) {
+const map = { pending: 'Menunggu', approved: 'Disetujui', returned: 'Retur', rejected: 'Ditolak', auto_rejected: 'Ditolak Otomatis', open: 'Berlangsung', completed: 'Selesai', cancelled: 'Dibatalkan', active: 'Aktif', suspended: 'Ditangguhkan', banned: 'Diblokir' };
+return map[status] || status;
+}
+}));
+});
+</script>
+</body>
+</html>

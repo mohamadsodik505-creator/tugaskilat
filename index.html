@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f2">
+  <title>ShoopyMail — Kerja digital, hasil transparan</title>
+  <meta name="description" content="ShoopyMail adalah portal worker untuk mengelola pekerjaan, memantau hasil, dan melihat pencairan secara transparan.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f5f5f2;
+      --ink: #171816;
+      --muted: #747671;
+      --line: rgba(25, 27, 24, .12);
+      --glass: rgba(255, 255, 255, .57);
+      --mono: "DM Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+      --sans: "DM Sans", Arial, sans-serif;
+      --display: "Manrope", "DM Sans", Arial, sans-serif;
+      --ease: cubic-bezier(.2, .75, .25, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 100px; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      overflow-x: hidden;
+      background:
+        radial-gradient(ellipse at 86% 13%, rgba(255, 255, 255, .92), transparent 32rem),
+        radial-gradient(ellipse at 8% 49%, rgba(222, 224, 218, .35), transparent 27rem),
+        var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    body.intro-active { overflow: hidden; }
+    .welcome-screen {
+      position: fixed;
+      z-index: 1000;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border: 0;
+      background: rgba(232, 233, 229, .28);
+      backdrop-filter: blur(34px) saturate(145%);
+      -webkit-backdrop-filter: blur(34px) saturate(145%);
+      opacity: 1;
+      transition: opacity .45s var(--ease), visibility .45s var(--ease);
+    }
+    .welcome-screen.is-leaving { visibility: hidden; opacity: 0; pointer-events: none; }
+    .welcome-content {
+      position: relative;
+      display: grid;
+      width: min(100% - 32px, 430px);
+      min-height: 310px;
+      justify-items: center;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .76);
+      border-radius: 32px;
+      padding: 30px 24px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, .68), rgba(255, 255, 255, .22) 46%, rgba(231, 232, 228, .36)),
+        rgba(255, 255, 255, .24);
+      box-shadow:
+        0 30px 90px rgba(27, 29, 25, .16),
+        0 8px 26px rgba(27, 29, 25, .07),
+        inset 0 1px rgba(255, 255, 255, .96),
+        inset 0 -1px rgba(255, 255, 255, .28);
+      backdrop-filter: blur(28px) saturate(165%);
+      -webkit-backdrop-filter: blur(28px) saturate(165%);
+      text-align: center;
+    }
+    .welcome-content::before {
+      position: absolute;
+      top: -55%;
+      left: -20%;
+      width: 140%;
+      height: 75%;
+      border-radius: 50%;
+      background: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 255, 255, 0));
+      content: "";
+      pointer-events: none;
+    }
+    .welcome-content::after {
+      position: absolute;
+      inset: 1px;
+      border: 1px solid rgba(255, 255, 255, .27);
+      border-radius: 31px;
+      content: "";
+      pointer-events: none;
+    }
+    .welcome-scene { grid-area: 1 / 1; align-self: center; opacity: 0; transform: translateY(12px) scale(.985); transition: opacity .38s var(--ease), transform .48s var(--ease); pointer-events: none; }
+    .welcome-scene.is-active { opacity: 1; transform: translateY(0) scale(1); }
+    .welcome-mark {
+      display: grid;
+      width: 58px;
+      height: 58px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .92);
+      border-radius: 20px;
+      background: linear-gradient(145deg, #fff, #e2e3df);
+      box-shadow: 0 12px 35px rgba(24, 25, 22, .1), inset 0 1px #fff;
+    }
+    .welcome-mark svg { width: 27px; height: 27px; }
+    .welcome-mark-greeting { width: 76px; height: 76px; border-radius: 26px; }
+    .welcome-mark-greeting svg { width: 58px; height: 58px; overflow: visible; }
+    .welcome-wave-arm { transform-box: view-box; transform-origin: 60px 54px; }
+    .welcome-scene.is-active .welcome-wave-arm { animation: welcome-wave .9s .42s ease-in-out 2; }
+    .welcome-kicker {
+      margin: 23px 0 10px;
+      color: #777972;
+      font: 10px/1.4 var(--mono);
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    .welcome-title {
+      margin: 0;
+      font: 600 clamp(28px, 6vw, 42px)/1.12 var(--display);
+      letter-spacing: -.06em;
+    }
+    .welcome-title span { color: #777972; }
+    .welcome-description { max-width: 315px; margin: 13px 0 0; color: #696b65; font-size: 13px; line-height: 1.7; }
+    .welcome-scene.is-active .welcome-mark { animation: welcome-mark-in .65s var(--ease) both; }
+    .welcome-scene.is-active .welcome-mark-mail { animation-name: welcome-mail-in; }
+    .welcome-scene.is-active .welcome-kicker { animation: welcome-rise .65s .08s var(--ease) both; }
+    .welcome-scene.is-active .welcome-title { animation: welcome-rise .7s .16s var(--ease) both; }
+    .welcome-scene.is-active .welcome-description { animation: welcome-rise .65s .22s var(--ease) both; }
+    .welcome-rule {
+      width: 42px;
+      height: 1px;
+      margin-top: 24px;
+      background: rgba(25, 27, 24, .3);
+      transform-origin: center;
+    }
+    .welcome-scene.is-active .welcome-rule { animation: welcome-rule-in .6s .35s var(--ease) both; }
+    @keyframes welcome-rise {
+      from { opacity: 0; transform: translateY(13px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes welcome-mark-in {
+      from { opacity: 0; transform: translateY(13px) scale(.9); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes welcome-wave {
+      0%, 100% { transform: rotate(0); }
+      25%, 75% { transform: rotate(13deg); }
+      50% { transform: rotate(-8deg); }
+    }
+    @keyframes welcome-mail-in {
+      0% { opacity: 0; transform: translateY(16px) scale(.86) rotate(-8deg); }
+      70% { opacity: 1; transform: translateY(-2px) scale(1.04) rotate(2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+    }
+    @keyframes welcome-rule-in {
+      from { opacity: 0; transform: scaleX(.25); }
+      to { opacity: 1; transform: scaleX(1); }
+    }
+    a { color: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, a:focus-visible { outline: 2px solid #171816; outline-offset: 4px; }
+    .page-shell { width: min(1180px, calc(100% - 48px)); margin-inline: auto; }
+    .mono { font-family: var(--mono); }
+
+    .site-header {
+      position: sticky;
+      z-index: 20;
+      top: 16px;
+      width: min(1180px, calc(100% - 32px));
+      margin: 16px auto 0;
+      border: 1px solid rgba(255, 255, 255, .84);
+      border-radius: 20px;
+      background: linear-gradient(130deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .38) 48%, rgba(244, 245, 241, .56));
+      box-shadow:
+        0 14px 42px rgba(24, 25, 22, .08),
+        inset 0 1px rgba(255, 255, 255, .98),
+        inset 0 -1px rgba(255, 255, 255, .38);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+    }
+    .nav-inner { display: flex; min-height: 66px; align-items: center; justify-content: space-between; gap: 18px; padding: 0 20px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand-mark {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .82);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #fff, #dfe0dc);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, .08), inset 0 1px #fff;
+    }
+    .brand-mark svg { width: 18px; height: 18px; }
+    .brand-name { font: 800 17px/1 var(--display); letter-spacing: -.8px; }
+    .brand-name span { font-weight: 500; }
+    .brand-copy { display: grid; gap: 4px; }
+    .brand-caption { margin-top: 4px; color: var(--muted); font: 9px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .nav-links, .nav-actions { display: flex; align-items: center; gap: 26px; }
+    .nav-links a { color: #565853; font-size: 12px; text-decoration: none; transition: color .2s ease; }
+    .nav-links a:hover { color: #000; }
+    .nav-actions { gap: 9px; }
+    .button {
+      position: relative;
+      display: inline-flex;
+      min-height: 42px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      overflow: hidden;
+      border: 1px solid transparent;
+      border-radius: 13px;
+      padding: 0 16px;
+      font: 600 12px/1 var(--sans);
+      text-decoration: none;
+      transition: transform .22s var(--ease), background .22s ease, box-shadow .22s ease, border-color .22s ease;
+    }
+    .button:hover { transform: translateY(-2px); }
+    .button:active { transform: translateY(0) scale(.97); }
+    .button svg { width: 15px; height: 15px; }
+    .button-quiet { border-color: var(--line); background: rgba(255, 255, 255, .5); }
+    .button-quiet:hover { border-color: rgba(0, 0, 0, .25); background: #fff; }
+    .button-dark { background: #171816; color: white; box-shadow: 0 5px 14px rgba(18, 19, 17, .14); }
+    .button-dark:hover { background: #30312e; box-shadow: 0 8px 20px rgba(18, 19, 17, .18); }
+    .button-light { border-color: rgba(255, 255, 255, .65); background: rgba(255, 255, 255, .68); box-shadow: inset 0 1px #fff; }
+    .button-light:hover { background: #fff; }
+
+    .hero { position: relative; isolation: isolate; display: grid; min-height: 660px; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 54px; padding-block: 84px 86px; }
+    .hero-scene {
+      position: absolute;
+      z-index: 0;
+      top: 50%;
+      left: 28%;
+      width: min(680px, 74%);
+      aspect-ratio: 620 / 500;
+      color: #242521;
+      opacity: .28;
+      pointer-events: none;
+      transform: translateY(-50%);
+    }
+    .hero-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .scene-float { transform-box: fill-box; transform-origin: center; animation: scene-float 6s ease-in-out infinite; }
+    .scene-head { transform-box: fill-box; transform-origin: 50% 70%; animation: scene-look 5s ease-in-out infinite; }
+    .scene-arm-a { transform-box: view-box; transform-origin: 282px 221px; animation: scene-type-a .42s ease-in-out infinite alternate; }
+    .scene-arm-b { transform-box: view-box; transform-origin: 272px 229px; animation: scene-type-b .5s ease-in-out infinite alternate; }
+    .scene-screen-glow { animation: screen-glow 3.2s ease-in-out infinite; }
+    .scene-cursor { animation: cursor-blink 1.1s steps(2, start) infinite; }
+    @keyframes scene-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @keyframes scene-look { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(1.5deg); } }
+    @keyframes scene-type-a { from { transform: rotate(-1.6deg); } to { transform: rotate(1.5deg); } }
+    @keyframes scene-type-b { from { transform: rotate(1.2deg); } to { transform: rotate(-1.4deg); } }
+    @keyframes screen-glow { 0%, 100% { opacity: .2; } 50% { opacity: .62; } }
+    @keyframes cursor-blink { 0%, 45% { opacity: 1; } 46%, 100% { opacity: 0; } }
+    .hero::before {
+      position: absolute;
+      z-index: -1;
+      top: 70px;
+      right: -120px;
+      width: 640px;
+      height: 560px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 38% 38%, rgba(255, 255, 255, .96), rgba(226, 227, 222, .52) 46%, rgba(245, 245, 242, 0) 72%);
+      content: "";
+      filter: blur(12px);
+      pointer-events: none;
+    }
+    .hero-copy { position: relative; z-index: 1; padding-bottom: 14px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 10px; color: #62645e; font: 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .eyebrow-mark { width: 7px; height: 7px; border-radius: 50%; background: #252623; box-shadow: 0 0 0 4px rgba(30, 31, 28, .08); }
+    h1, h2, h3, p { margin-top: 0; }
+    .hero h1 { max-width: 680px; margin: 23px 0 20px; font: 600 clamp(48px, 6.4vw, 82px)/.99 var(--display); letter-spacing: -.075em; }
+    .hero h1 .soft { color: #777972; }
+    .hero-lede { max-width: 440px; margin-bottom: 28px; color: #696b65; font-size: 15px; line-height: 1.8; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .hero-footnote { display: flex; align-items: center; gap: 9px; margin-top: 32px; color: #777972; font: 10px/1.5 var(--mono); }
+    .hero-footnote svg { width: 16px; height: 16px; color: #353631; }
+    .hero-visual { position: relative; z-index: 1; min-height: 450px; display: grid; place-items: center; }
+    .orbital {
+      position: absolute;
+      width: min(430px, 100%);
+      aspect-ratio: 1;
+      border: 1px solid rgba(35, 36, 32, .09);
+      border-radius: 50%;
+      background: radial-gradient(circle at 34% 25%, rgba(255, 255, 255, .92), rgba(227, 228, 223, .36) 46%, rgba(244, 244, 241, .08) 72%);
+      box-shadow: inset 0 1px 14px rgba(255, 255, 255, .88), 0 24px 80px rgba(42, 43, 38, .08);
+    }
+    .orbital::before, .orbital::after { position: absolute; inset: 9%; border: 1px solid rgba(25, 26, 23, .065); border-radius: 50%; content: ""; }
+    .orbital::after { inset: 20%; }
+    .stat-glass {
+      position: relative;
+      z-index: 2;
+      width: min(372px, 88%);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .82);
+      border-radius: 27px;
+      background: linear-gradient(145deg, rgba(255, 255, 255, .78), rgba(248, 248, 246, .44));
+      box-shadow: 0 26px 70px rgba(28, 29, 26, .12), inset 0 1px rgba(255, 255, 255, .96);
+      backdrop-filter: blur(24px) saturate(150%);
+      -webkit-backdrop-filter: blur(24px) saturate(150%);
+      transform: rotate(-2deg);
+      transition: transform .55s var(--ease), box-shadow .55s var(--ease);
+    }
+    .hero-visual:hover .stat-glass { transform: rotate(0) translateY(-4px); box-shadow: 0 34px 84px rgba(28, 29, 26, .15), inset 0 1px rgba(255, 255, 255, .96); }
+    .stat-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 21px 17px; }
+    .stat-card-title { margin: 0; font: 600 11px/1.3 var(--display); }
+    .live-badge { display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(28, 29, 25, .1); border-radius: 99px; padding: 6px 9px; color: #5f615a; font: 9px/1 var(--mono); }
+    .live-dot { width: 6px; height: 6px; border-radius: 50%; background: #4a6651; box-shadow: 0 0 0 3px rgba(74, 102, 81, .1); }
+    .stat-main { margin: 0 21px; border: 1px solid rgba(31, 32, 29, .08); border-radius: 18px; padding: 20px; background: rgba(255, 255, 255, .5); }
+    .stat-label { display: flex; align-items: center; gap: 8px; color: #777972; font: 9px/1.4 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .stat-label svg { width: 14px; height: 14px; color: #4c4e48; }
+    .stat-value { display: block; min-height: 48px; margin-top: 14px; font: 600 clamp(33px, 4vw, 46px)/1 var(--display); letter-spacing: -.065em; font-variant-numeric: tabular-nums; }
+    .stat-caption { margin: 9px 0 0; color: #777972; font-size: 10px; }
+    .stat-split { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px 21px 20px; }
+    .stat-mini { min-width: 0; border-top: 1px solid rgba(31, 32, 29, .1); padding-top: 13px; }
+    .stat-mini .stat-label { font-size: 8px; }
+    .stat-mini .stat-value { min-height: 25px; margin-top: 9px; overflow: hidden; font-size: clamp(13px, 1.8vw, 21px); letter-spacing: -.05em; text-overflow: ellipsis; white-space: nowrap; }
+    .float-note {
+      position: absolute;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, .85);
+      border-radius: 15px;
+      padding: 11px 13px;
+      background: rgba(255, 255, 255, .62);
+      box-shadow: 0 12px 30px rgba(30, 31, 27, .08), inset 0 1px #fff;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      animation: drift 6s ease-in-out infinite;
+    }
+    .float-note svg { width: 16px; height: 16px; }
+    .float-note span { color: #565852; font: 9px/1.4 var(--mono); }
+    .float-note strong { display: block; color: #22231f; font: 600 10px/1.4 var(--sans); }
+    .float-one { top: 17%; right: 0; }
+    .float-two { bottom: -5%; left: -1%; animation-delay: -2.7s; }
+    @keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s var(--ease), transform .65s var(--ease); }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+
+    .trust-strip {
+      border-block: 1px solid rgba(25, 27, 24, .08);
+      background: linear-gradient(110deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .2) 48%, rgba(255, 255, 255, .42));
+      box-shadow: inset 0 1px rgba(255, 255, 255, .82), inset 0 -1px rgba(255, 255, 255, .52);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+    }
+    .trust-inner { display: flex; min-height: 78px; align-items: center; justify-content: space-between; gap: 20px; }
+    .trust-note { margin: 0; color: #73756e; font: 9px/1.5 var(--mono); letter-spacing: .09em; text-transform: uppercase; }
+    .trust-items { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 22px; color: #4d4f49; font-size: 11px; }
+    .trust-items span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(255, 255, 255, .82);
+      border-radius: 999px;
+      padding: 9px 12px;
+      background: rgba(255, 255, 255, .42);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .95), 0 3px 12px rgba(31, 32, 29, .025);
+      transition: transform .25s var(--ease), background .25s ease, box-shadow .25s ease;
+    }
+    .trust-items svg { width: 15px; height: 15px; color: #555750; }
+
+    .section { padding-block: 112px; }
+    .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 28px; margin-bottom: 38px; }
+    .section-kicker { margin-bottom: 13px; color: #73756e; font: 9px/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .section-heading h2 { max-width: 570px; margin: 0; font: 600 clamp(32px, 4.5vw, 53px)/1.07 var(--display); letter-spacing: -.06em; }
+    .section-heading > p { max-width: 290px; margin: 0 0 4px; color: #70726b; font-size: 12px; line-height: 1.8; }
+    .steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .humanity-preview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .humanity-preview-card { min-width: 0; overflow: hidden; border: 1px solid rgba(255, 255, 255, .88); border-radius: 22px; background: linear-gradient(145deg, rgba(255, 255, 255, .82), rgba(241, 242, 238, .62)); box-shadow: 0 16px 42px rgba(27, 29, 25, .065), inset 0 1px rgba(255, 255, 255, .98); transition: transform .3s var(--ease), box-shadow .3s ease; }
+    .humanity-preview-card:hover { transform: translateY(-4px); box-shadow: 0 22px 48px rgba(27, 29, 25, .1), inset 0 1px #fff; }
+    .humanity-preview-card__image-wrap { overflow: hidden; aspect-ratio: 16 / 9; background: linear-gradient(145deg, #f3f4f1, #e6e8e3); }
+    .humanity-preview-card__image { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .humanity-preview-card__image-fallback { display: grid; width: 100%; height: 100%; place-items: center; color: #777972; font: 10px/1.5 var(--mono); }
+    .humanity-preview-card__body { padding: 18px 20px 20px; }
+    .humanity-preview-card__meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; color: #85877f; font: 8px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; }
+    .humanity-preview-card__title { margin: 0; color: #242521; font: 650 17px/1.35 var(--display); letter-spacing: -.03em; }
+    .humanity-preview-card__caption { margin: 7px 0 0; color: #696b65; font-size: 11px; line-height: 1.7; overflow-wrap: anywhere; }
+    .humanity-preview-card__link { display: inline-flex; margin-top: 12px; color: #343632; font: 600 10px/1.5 var(--sans); text-underline-offset: 3px; }
+    .humanity-preview-state { margin: 0; border: 1px solid rgba(35, 36, 32, .08); border-radius: 16px; padding: 18px; background: rgba(255, 255, 255, .48); color: #696b65; font-size: 11px; line-height: 1.6; text-align: center; }
+    .humanity-preview-grid[hidden], .humanity-preview-state[hidden] { display: none; }
+    .step-card {
+      position: relative;
+      min-height: 238px;
+      overflow: hidden;
+      border: 1px solid rgba(32, 33, 29, .1);
+      border-radius: 20px;
+      padding: 23px;
+      background:
+        radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .72), transparent 46%),
+        rgba(255, 255, 255, .44);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .74);
+      transition: transform .3s var(--ease), background .3s ease, box-shadow .3s ease;
+    }
+    .step-card:hover { transform: translateY(-5px); background: radial-gradient(circle at 100% 0%, rgba(255, 255, 255, .96), transparent 54%), rgba(255, 255, 255, .8); box-shadow: 0 18px 38px rgba(28, 29, 25, .08), inset 0 1px #fff; }
+    .step-top { display: flex; align-items: center; justify-content: space-between; }
+    .step-number { color: #777972; font: 10px/1 var(--mono); }
+    .step-icon { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid rgba(255, 255, 255, .88); border-radius: 13px; background: linear-gradient(145deg, rgba(255, 255, 255, .96), rgba(238, 239, 235, .62)); box-shadow: inset 0 1px #fff, 0 4px 12px rgba(28, 29, 25, .04); transition: transform .3s var(--ease), box-shadow .3s ease; }
+    .step-icon svg { width: 18px; height: 18px; transition: transform .3s var(--ease); }
+    .step-card h3 { margin: 34px 0 9px; font: 600 17px/1.25 var(--display); letter-spacing: -.03em; }
+    .step-card p { max-width: 280px; margin: 0; color: #70726b; font-size: 11px; line-height: 1.8; }
+
+    .manifesto { padding: 0 0 112px; }
+    .manifesto-panel {
+      position: relative;
+      display: grid;
+      min-height: 315px;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 30px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, .15);
+      border-radius: 25px;
+      padding: 38px;
+      background:
+        radial-gradient(ellipse at 84% 8%, rgba(255, 255, 255, .14), transparent 25rem),
+        linear-gradient(128deg, #1a1b19, #292a27 62%, #20211f);
+      color: #f5f5f2;
+      box-shadow: 0 24px 60px rgba(26, 27, 24, .14);
+    }
+    .manifesto-panel::after { position: absolute; top: -180px; right: 100px; width: 430px; height: 430px; border: 1px solid rgba(255, 255, 255, .1); border-radius: 50%; box-shadow: 0 0 0 45px rgba(255, 255, 255, .025), 0 0 0 90px rgba(255, 255, 255, .018); content: ""; pointer-events: none; }
+    .manifesto-copy, .manifesto-action { position: relative; z-index: 1; }
+    .manifesto-action { align-self: end; }
+    .manifesto .section-kicker { color: #b6b7b1; }
+    .manifesto h2 { max-width: 610px; margin: 0; font: 500 clamp(31px, 4.2vw, 49px)/1.08 var(--display); letter-spacing: -.06em; }
+    .manifesto-action { align-self: end; }
+
+    .site-footer { border-top: 1px solid var(--line); }
+    .footer-inner { display: flex; min-height: 100px; align-items: center; justify-content: space-between; gap: 20px; }
+    .footer-copy { margin: 0; color: #777972; font-size: 10px; }
+    .footer-links { display: flex; align-items: center; gap: 20px; }
+    .footer-links a { color: #575952; font-size: 10px; text-decoration: none; transition: color .2s ease; }
+    .footer-links a:hover { color: #000; }
+    .icon { display: inline-block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
+
+    @media (hover: hover) {
+      .trust-items span:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .78); box-shadow: 0 8px 18px rgba(31, 32, 29, .06), inset 0 1px #fff; }
+      .step-card:hover .step-icon { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(28, 29, 25, .08), inset 0 1px #fff; }
+      .step-card:hover .step-icon svg { transform: scale(1.06); }
+    }
+
+    @media (max-width: 850px) {
+      .hero { min-height: auto; grid-template-columns: 1fr; gap: 22px; padding-block: 78px 67px; }
+      .hero-scene { top: 55%; left: 13%; width: min(580px, 78%); opacity: .16; }
+      .hero-copy { max-width: 700px; }
+      .hero-visual { min-height: 420px; }
+      .section { padding-block: 84px; }
+      .manifesto { padding-bottom: 84px; }
+    }
+    @media (max-width: 600px) {
+      .page-shell { width: min(100% - 34px, 500px); }
+      .site-header { top: 9px; width: calc(100% - 18px); margin-top: 9px; border-radius: 17px; }
+      .nav-inner { min-height: 59px; padding-inline: 13px; }
+      .brand { gap: 8px; }
+      .brand-mark { width: 31px; height: 31px; border-radius: 11px; }
+      .brand-name { font-size: 15px; }
+      .brand-caption { font-size: 8px; }
+      .nav-links { display: none; }
+      .nav-actions { gap: 6px; }
+      .button { min-height: 39px; border-radius: 12px; padding-inline: 12px; font-size: 11px; }
+      .hero::before { top: 90px; right: 0; width: min(100vw, 360px); height: 380px; }
+      .hero { gap: 12px; padding-block: 66px 54px; }
+      .hero-scene { top: 24%; left: 33%; width: 67%; opacity: .28; }
+      .welcome-content { min-height: 290px; border-radius: 27px; padding: 25px 18px; }
+      .welcome-content::after { border-radius: 26px; }
+      .hero h1 { margin-top: 19px; font-size: clamp(47px, 13vw, 68px); }
+      .hero-lede { max-width: 380px; font-size: 13px; line-height: 1.75; }
+      .hero-footnote { margin-top: 22px; font-size: 9px; }
+      .hero-visual { min-height: 380px; margin-inline: -7px; }
+      .orbital { width: min(370px, 100%); }
+      .stat-glass { width: min(344px, 88%); border-radius: 23px; }
+      .stat-card-head { padding: 17px 17px 14px; }
+      .stat-main { margin-inline: 17px; padding: 17px; }
+      .stat-split { padding: 11px 17px 17px; }
+      .stat-value { font-size: 39px; }
+      .float-note { padding: 9px 10px; }
+      .float-one { top: 9%; right: 0; }
+      .float-two { bottom: -10%; left: 0; }
+      .trust-inner { min-height: auto; flex-direction: column; align-items: flex-start; padding-block: 18px; }
+      .trust-items { justify-content: flex-start; gap: 11px 17px; font-size: 10px; }
+      .section { padding-block: 72px; }
+      .section-heading { display: block; margin-bottom: 25px; }
+      .section-heading h2 { font-size: 38px; }
+      .section-heading > p { margin-top: 14px; font-size: 11px; }
+      .humanity-preview-grid { grid-template-columns: 1fr; gap: 13px; }
+      .humanity-preview-card { border-radius: 19px; }
+      .humanity-preview-card__body { padding: 15px; }
+      .humanity-preview-card__title { font-size: 15px; }
+      .steps-grid { grid-template-columns: 1fr; gap: 9px; }
+      .step-card { min-height: 184px; padding: 19px; }
+      .step-card h3 { margin-top: 23px; }
+      .manifesto { padding-bottom: 67px; }
+      .manifesto-panel { min-height: 320px; grid-template-columns: 1fr; align-content: center; gap: 24px; padding: 25px; }
+      .manifesto-panel::after { top: -190px; right: -110px; }
+      .manifesto h2 { font-size: 37px; }
+      .manifesto-action { justify-self: start; }
+      .footer-inner { min-height: 100px; align-items: flex-start; flex-direction: column; justify-content: center; gap: 13px; padding-block: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body class="intro-active">
+  <div class="welcome-screen" id="welcome-screen" role="status" aria-live="polite" aria-atomic="true">
+    <div class="welcome-content">
+      <div class="welcome-scene is-active" id="welcome-greeting">
+        <span class="welcome-mark welcome-mark-greeting" aria-hidden="true">
+          <svg viewBox="0 0 96 96" focusable="false">
+            <path d="M23 80c1-15 9-25 23-25s22 10 23 25" fill="#d9dad4" stroke="#555750" stroke-width="2.5" stroke-linecap="round"></path>
+            <path d="M35 55c2 6 6 9 11 9s9-3 11-9" fill="#e8c2a2" stroke="#9e765e" stroke-width="2"></path>
+            <circle cx="46" cy="36" r="16" fill="#edc9a9" stroke="#9e765e" stroke-width="2"></circle>
+            <path d="M30 37c-2-12 5-23 17-23 10 0 17 7 16 19-4-1-8-4-10-9-5 7-13 11-23 11Z" fill="#383a35"></path>
+            <path d="M41 38h.5m10 0h.5" stroke="#383a35" stroke-width="3" stroke-linecap="round"></path>
+            <path d="M43 46c2 2 5 2 7 0" fill="none" stroke="#9e765e" stroke-width="1.8" stroke-linecap="round"></path>
+            <g class="welcome-wave-arm">
+              <path d="M60 59c5-5 8-11 10-19l2-8 7 2-1 12c-1 9-4 17-11 23Z" fill="#d9dad4" stroke="#555750" stroke-width="2.5" stroke-linejoin="round"></path>
+              <path d="m71 32 1-7m5 9 3-7m-11 6-1-6" fill="none" stroke="#9e765e" stroke-width="2.4" stroke-linecap="round"></path>
+            </g>
+            <path d="M31 62c-4 4-6 10-7 18m37-18c4 4 6 10 7 18" fill="none" stroke="#555750" stroke-width="2.5" stroke-linecap="round"></path>
+          </svg>
+        </span>
+        <p class="welcome-kicker">ShoopyMail / Worker platform</p>
+        <h1 class="welcome-title">Selamat datang<br><span>di ShoopyMail.</span></h1>
+        <span class="welcome-rule" aria-hidden="true"></span>
+      </div>
+      <div class="welcome-scene" id="welcome-tagline">
+        <span class="welcome-mark welcome-mark-mail" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path><path d="M8 16h4"></path></svg>
+        </span>
+        <p class="welcome-kicker">Kerja digital, hasil nyata</p>
+        <h2 class="welcome-title">Cari cuan.<br><span>Pantau dengan jelas.</span></h2>
+        <p class="welcome-description">Semua aktivitas dan hasil kerja kamu, dalam satu tempat.</p>
+      </div>
+    </div>
+  </div>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html" aria-label="ShoopyMail — beranda">
+        <span class="brand-mark" aria-hidden="true">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M4 7.5 12 13l8-5.5"></path><rect x="3" y="5" width="18" height="14" rx="3"></rect></svg>
+        </span>
+        <span class="brand-copy"><span class="brand-name">Shoopy<span>Mail</span></span><span class="brand-caption">worker platform</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#humanity">Dokumentasi</a>
+        <a href="#cara-kerja">Cara kerja</a>
+        <a href="#transparansi">Transparansi</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="button button-quiet" href="login.html">Masuk</a>
+        <a class="button button-dark" href="daftar.html">Gabung <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero page-shell" id="tentang">
+      <div class="hero-scene" aria-hidden="true">
+        <svg viewBox="0 0 620 500" role="presentation" focusable="false">
+          <defs>
+            <linearGradient id="scene-screen" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f7f7f2"></stop>
+              <stop offset="1" stop-color="#cfd1c9"></stop>
+            </linearGradient>
+            <linearGradient id="scene-shirt" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#777971"></stop>
+              <stop offset="1" stop-color="#41433e"></stop>
+            </linearGradient>
+            <linearGradient id="scene-desk" x1="0" y1="0" x2="0.9" y2="1">
+              <stop offset="0" stop-color="#f5f5f0"></stop>
+              <stop offset="1" stop-color="#d9dad3"></stop>
+            </linearGradient>
+            <linearGradient id="scene-skin" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#edc9a9"></stop>
+              <stop offset="1" stop-color="#c89d7e"></stop>
+            </linearGradient>
+            <filter id="scene-shadow" x="-30%" y="-30%" width="160%" height="180%">
+              <feGaussianBlur stdDeviation="9"></feGaussianBlur>
+            </filter>
+          </defs>
+          <g class="scene-float">
+            <circle cx="306" cy="244" r="205" fill="#fff" opacity=".22"></circle>
+            <circle cx="306" cy="244" r="177" fill="none" stroke="currentColor" stroke-width="1" opacity=".12"></circle>
+            <ellipse cx="327" cy="410" rx="211" ry="25" fill="#33352f" opacity=".15" filter="url(#scene-shadow)"></ellipse>
+
+            <g opacity=".82">
+              <path d="M167 276c-11-40 2-82 31-96 31-15 58 9 59 42l-4 68-70 12Z" fill="#d2d3cc" stroke="#42443e" stroke-width="2"></path>
+              <path d="M202 299v58m39-63v68m-53 2h31m12 0h32" fill="none" stroke="#555750" stroke-width="7" stroke-linecap="round"></path>
+              <path d="m202 356-25 16m25-16 20 17m19-13-24 13m24-13 22 13" fill="none" stroke="#555750" stroke-width="5" stroke-linecap="round"></path>
+            </g>
+
+            <path d="M238 266c29 8 62 26 99 44l-18 25c-43-13-79-20-111-37Z" fill="#555750"></path>
+            <path d="M265 279c38 5 70 14 103 20l-7 25c-42-1-76-5-112-17Z" fill="#454741"></path>
+
+            <g class="scene-head">
+              <path d="M240 157c1-26 15-43 38-42 23 1 36 18 34 44-1 22-16 38-37 37-21-1-36-17-35-39Z" fill="url(#scene-skin)"></path>
+              <path d="M239 153c-4-27 12-48 38-49 23-1 39 15 37 39-10-3-15-11-19-20-8 12-26 20-55 19Z" fill="#343630"></path>
+              <path d="M299 158c8-1 11 4 9 10-2 5-6 7-11 7" fill="none" stroke="#9e755d" stroke-width="2" stroke-linecap="round"></path>
+              <circle cx="291" cy="154" r="2" fill="#343630"></circle>
+              <path d="M282 176c5 3 10 3 15 0" fill="none" stroke="#9e755d" stroke-width="2" stroke-linecap="round"></path>
+            </g>
+            <path d="M249 190c-19 5-31 16-37 38l-14 55c20 17 58 20 90 8l26-53c-7-25-24-42-48-49Z" fill="url(#scene-shirt)" stroke="#3f413b" stroke-width="2"></path>
+            <path d="m259 196 14 18 13-17" fill="#e1e1da" opacity=".78"></path>
+            <path d="m273 214 8 67" stroke="#d3d4ce" stroke-width="2" opacity=".4"></path>
+
+            <path d="M179 331h349v11H179z" fill="#8a8b84" opacity=".7"></path>
+            <path d="m206 344 14 2-2 77h-12Zm276-21 13-3-8 100h-13Z" fill="#777971"></path>
+            <path d="M120 304 418 270l137 38-317 42Z" fill="url(#scene-desk)" stroke="#777971" stroke-width="2"></path>
+            <path d="m238 350 317-42v12l-317 43Z" fill="#b9bab3" stroke="#777971" stroke-width="1.5"></path>
+            <path d="m132 306 283-32" stroke="#fff" stroke-width="3" opacity=".65"></path>
+
+            <path d="m351 153 111 25v93l-111-26Z" fill="#3c3e39" stroke="#292b27" stroke-width="3" stroke-linejoin="round"></path>
+            <path d="m360 163 93 21v75l-93-21Z" fill="url(#scene-screen)"></path>
+            <path class="scene-screen-glow" d="m360 163 93 21v75l-93-21Z" fill="#fff" opacity=".28"></path>
+            <path d="m375 184 35 8m-35 7 59 13m-59-5 47 11" fill="none" stroke="#85877f" stroke-width="3" stroke-linecap="round" opacity=".7"></path>
+            <path class="scene-cursor" d="m414 222 10 2" stroke="#33352f" stroke-width="3" stroke-linecap="round"></path>
+            <path d="m402 247 3 33m-31 8 66 8 15-8-66-8Z" fill="#777971" stroke="#555750" stroke-width="2" stroke-linejoin="round"></path>
+            <path d="m373 286 66 8 18 8-66-7Z" fill="#d5d6cf" stroke="#777971" stroke-width="2" stroke-linejoin="round"></path>
+
+            <path d="m311 284 54-7 24 11-56 8Z" fill="#bfc0b9" stroke="#777971" stroke-width="1.5" stroke-linejoin="round"></path>
+            <path d="m319 285 5 1m5-2 5 1m5-2 5 1m5-2 5 1m-28 7 5 1m5-2 5 1m5-2 5 1m5-2 5 1" stroke="#777971" stroke-width="1.5" stroke-linecap="round"></path>
+
+            <g class="scene-arm-a">
+              <path d="M274 215c16 4 31 16 47 35l38 25-12 15-51-20c-20-13-39-26-50-39Z" fill="url(#scene-shirt)" stroke="#41433d" stroke-width="2"></path>
+              <path d="m355 274 13-5 12 7c4 3 3 8-2 9l-19-1-8-5Z" fill="url(#scene-skin)" stroke="#9d765d" stroke-width="1.5"></path>
+              <path d="m371 281 12-1m-11 5 10 1" stroke="#9d765d" stroke-width="1.5" stroke-linecap="round"></path>
+            </g>
+            <g class="scene-arm-b">
+              <path d="M251 220c13 4 28 16 43 34l35 25-12 14-50-19c-20-14-36-28-45-40Z" fill="#666860" stroke="#41433d" stroke-width="2"></path>
+              <path d="m325 274 14-4 12 8c4 3 3 7-2 8l-18-1-10-6Z" fill="url(#scene-skin)" stroke="#9d765d" stroke-width="1.5"></path>
+              <path d="m342 282 11 1m-11 3 9 3" stroke="#9d765d" stroke-width="1.5" stroke-linecap="round"></path>
+            </g>
+
+            <g fill="#fff" stroke="currentColor" stroke-width="1.5" opacity=".75">
+              <circle cx="475" cy="142" r="12"></circle>
+              <path d="M472 142h6m-3-3v6" stroke-linecap="round"></path>
+              <circle cx="162" cy="190" r="7"></circle>
+              <circle cx="499" cy="244" r="5" fill="currentColor"></circle>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Ruang kerja digital, dibuat lebih jelas</p>
+        <h1>Kerja rapi.<br><span class="soft">Hasil transparan.</span></h1>
+        <p class="hero-lede">ShoopyMail membantu worker mengelola pekerjaan, memantau peninjauan, dan melihat hasil dalam satu portal yang sederhana.</p>
+        <div class="hero-actions">
+          <a class="button button-dark" href="daftar.html">Mulai sebagai worker <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+          <a class="button button-light" href="#cara-kerja">Kenali alurnya</a>
+        </div>
+        <p class="hero-footnote">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
+          Pantau status dan saldo langsung dari dashboard worker.
+        </p>
+      </div>
+
+      <div class="hero-visual" aria-label="Statistik ShoopyMail">
+        <div class="orbital" aria-hidden="true"></div>
+        <div class="float-note float-one">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 12l3 3 7-8"></path><path d="M14 7h5v5"></path></svg>
+          <span><strong>Terukur</strong>Ringkasan komunitas</span>
+        </div>
+        <div class="stat-glass">
+          <div class="stat-card-head">
+            <p class="stat-card-title">ShoopyMail / Community</p>
+            <span class="live-badge"><span class="live-dot" aria-hidden="true"></span> LIVE DATA</span>
+          </div>
+          <div class="stat-main">
+            <span class="stat-label">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"></circle><path d="M3.5 19v-1.5A4.5 4.5 0 0 1 8 13h2a4.5 4.5 0 0 1 4.5 4.5V19"></path><path d="M16 5.5a3 3 0 0 1 0 5.8M17 13h1a3 3 0 0 1 3 3v1"></path></svg>
+              Jumlah worker
+            </span>
+            <strong class="stat-value" id="worker-count" aria-live="polite">—</strong>
+            <p class="stat-caption">Worker terdaftar di ShoopyMail</p>
+          </div>
+          <div class="stat-split">
+            <div class="stat-mini">
+              <span class="stat-label">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M4 10h16M8 15h3"></path><path d="M7 4h13"></path></svg>
+                Withdraw diproses &amp; sukses
+              </span>
+              <strong class="stat-value" id="withdraw-total" aria-live="polite">—</strong>
+            </div>
+            <div class="stat-mini">
+              <span class="stat-label">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path><path d="m8 17 2 2 4-4"></path></svg>
+                Akun terkirim
+              </span>
+              <strong class="stat-value" id="account-count" aria-live="polite">—</strong>
+            </div>
+          </div>
+        </div>
+        <div class="float-note float-two">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M8.5 12.5 11 15l5-6"></path></svg>
+          <span><strong>Transparan</strong>Ringkasan diperbarui berkala</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust-strip" id="transparansi" aria-label="Prinsip platform">
+      <div class="trust-inner page-shell">
+        <p class="trust-note">Dibangun untuk alur kerja yang lebih jelas</p>
+        <div class="trust-items">
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5 9.5 17 19 7.5"></path><circle cx="12" cy="12" r="9"></circle></svg>Status terpantau</span>
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M17 7.5c0-1.4-1.9-2.5-4.5-2.5S8 6.1 8 7.5 9.9 10 12.5 10 17 11.1 17 12.5 15.1 15 12.5 15 8 13.9 8 12.5"></path></svg>Riwayat saldo</span>
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7"></path><circle cx="18" cy="16" r="3"></circle><path d="m20.2 18.2 1.3 1.3"></path></svg>Antarmuka sederhana</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section page-shell humanity-preview" id="humanity" aria-labelledby="humanity-preview-title">
+      <div class="section-heading reveal">
+        <div>
+          <p class="section-kicker">ShoopyMail for Humanity</p>
+          <h2 id="humanity-preview-title">Dokumentasi bantuan sosial.</h2>
+        </div>
+        <p>Sorotan kegiatan bantuan sosial ShoopyMail. Dua dokumentasi terbaru dapat dilihat tanpa perlu membuat akun.</p>
+      </div>
+      <div class="humanity-preview-grid" id="humanity-highlights" aria-live="polite" aria-busy="true" hidden></div>
+      <p class="humanity-preview-state" id="humanity-highlights-state" role="status">Memuat dokumentasi terbaru...</p>
+    </section>
+
+    <section class="section page-shell" id="cara-kerja">
+      <div class="section-heading reveal">
+        <div>
+          <p class="section-kicker">01 / Alur kerja</p>
+          <h2>Semua yang penting,<br>tanpa langkah berbelit.</h2>
+        </div>
+        <p>Dari menyiapkan akun sampai memantau hasil, setiap tahap punya status yang bisa dilihat di dashboard.</p>
+      </div>
+      <div class="steps-grid">
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-number">STEP / 01</span>
+            <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"></path><path d="M19 5v5M16.5 7.5h5"></path></svg></span>
+          </div>
+          <h3>Buat akun worker</h3>
+          <p>Daftar dengan informasi yang dapat dihubungi, lalu masuk ke portal worker.</p>
+        </article>
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-number">STEP / 02</span>
+            <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h6"></path><path d="m8 17 2 2 4-4"></path></svg></span>
+          </div>
+          <h3>Kirim dan pantau</h3>
+          <p>Ikuti ketentuan yang aktif, kirim pekerjaan, dan pantau status peninjauan.</p>
+        </article>
+        <article class="step-card reveal">
+          <div class="step-top">
+            <span class="step-number">STEP / 03</span>
+            <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2"></rect><path d="M3.5 10h17M7.5 15h3"></path><path d="M16 4v4"></path></svg></span>
+          </div>
+          <h3>Kelola hasil</h3>
+          <p>Lihat riwayat, saldo, dan informasi penarikan melalui dashboard pribadi.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="manifesto page-shell">
+      <div class="manifesto-panel reveal">
+        <div class="manifesto-copy">
+          <p class="section-kicker">02 / Mulai dari sini</p>
+          <h2>Ruang kerja yang tenang. Informasi yang terang.</h2>
+        </div>
+        <div class="manifesto-action">
+          <a class="button button-light" href="daftar.html">Buat akun worker <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner page-shell">
+      <p class="footer-copy">&copy; <span id="current-year">2026</span> ShoopyMail. Dibuat untuk kerja yang lebih jelas.</p>
+      <nav class="footer-links" aria-label="Tautan footer">
+        <a href="login.html">Masuk</a>
+        <a href="daftar.html">Daftar</a>
+        <a href="dashboard.html">Dashboard</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const welcomeGreeting = document.getElementById('welcome-greeting');
+    const welcomeTagline = document.getElementById('welcome-tagline');
+    const finishWelcome = () => {
+      welcomeScreen.classList.add('is-leaving');
+      document.body.classList.remove('intro-active');
+      window.setTimeout(() => welcomeScreen.remove(), 500);
+    };
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      finishWelcome();
+    } else {
+      window.setTimeout(() => {
+        welcomeGreeting.classList.remove('is-active');
+        welcomeTagline.classList.add('is-active');
+      }, 2000);
+      window.setTimeout(finishWelcome, 4000);
+    }
+
+    const statsEndpoint = '/.netlify/functions/public-stats';
+    const numberFormatter = new Intl.NumberFormat('id-ID');
+    const currencyFormatter = new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      maximumFractionDigits: 0
+    });
+
+    async function refreshPublicStats() {
+      const workerNode = document.getElementById('worker-count');
+      const withdrawNode = document.getElementById('withdraw-total');
+      const accountNode = document.getElementById('account-count');
+      try {
+        const response = await fetch(statsEndpoint, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('Public stats request failed: ' + response.status);
+        const stats = await response.json();
+        const workers = Number(stats.total_workers);
+        const withdrawn = Number(stats.total_omset);
+        const accounts = Number(stats.total_submitted);
+        if (![workers, withdrawn, accounts].every(Number.isFinite)) {
+          throw new Error('Public stats response contains invalid totals.');
+        }
+        workerNode.textContent = numberFormatter.format(workers);
+        withdrawNode.textContent = currencyFormatter.format(withdrawn);
+        accountNode.textContent = numberFormatter.format(accounts);
+        [workerNode, withdrawNode, accountNode].forEach(node => {
+          node.setAttribute('aria-label', node.textContent);
+        });
+      } catch (error) {
+        console.error('[homepage] Failed to load public statistics:', error);
+        [workerNode, withdrawNode, accountNode].forEach(node => {
+          if (node.textContent === '—') node.textContent = 'Tidak tersedia';
+        });
+      }
+    }
+
+    const humanityHighlightsEndpoint = '/.netlify/functions/humanity-highlights';
+    const humanityStorageHost = 'hqjfghzefuxjmvngzxmu.supabase.co';
+
+    function getSafeHumanityImageUrl(value) {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.hostname !== humanityStorageHost
+        || url.port || url.username || url.password
+        || !url.pathname.startsWith('/storage/v1/object/public/humanity-posts/')) {
+        throw new Error('Public humanity image URL is invalid.');
+      }
+      return url.href;
+    }
+
+    function getSafeInstagramUrl(value) {
+      if (!value) return '';
+      try {
+        const url = new URL(value);
+        const allowedHosts = ['instagram.com', 'www.instagram.com', 'm.instagram.com'];
+        if (url.protocol === 'https:' && allowedHosts.includes(url.hostname.toLowerCase())
+          && !url.port && !url.username && !url.password
+          && /^\/(p|reel|tv|stories)\//i.test(url.pathname)) {
+          return url.href;
+        }
+      } catch (error) {
+        console.warn('[homepage] Ignoring invalid Instagram link in humanity highlight.');
+      }
+      return '';
+    }
+
+    function createHumanityHighlight(post, index) {
+      if (!post || typeof post.title !== 'string' || typeof post.image_url !== 'string') {
+        throw new Error('Public humanity highlight has an invalid shape.');
+      }
+      const article = document.createElement('article');
+      article.className = 'humanity-preview-card';
+
+      const imageWrap = document.createElement('div');
+      imageWrap.className = 'humanity-preview-card__image-wrap';
+      const image = document.createElement('img');
+      image.className = 'humanity-preview-card__image';
+      image.alt = `Dokumentasi bantuan sosial: ${post.title}`;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', () => {
+        const fallback = document.createElement('div');
+        fallback.className = 'humanity-preview-card__image-fallback';
+        fallback.textContent = 'Foto dokumentasi belum dapat dimuat.';
+        image.replaceWith(fallback);
+      }, { once: true });
+      image.src = getSafeHumanityImageUrl(post.image_url);
+      imageWrap.appendChild(image);
+
+      const body = document.createElement('div');
+      body.className = 'humanity-preview-card__body';
+      const meta = document.createElement('div');
+      meta.className = 'humanity-preview-card__meta';
+      const label = document.createElement('span');
+      label.textContent = `SOROTAN 0${index + 1}`;
+      const date = document.createElement('time');
+      const createdAt = new Date(post.created_at);
+      if (Number.isFinite(createdAt.getTime())) {
+        date.dateTime = createdAt.toISOString();
+        date.textContent = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(createdAt);
+      }
+      meta.append(label, date);
+      const title = document.createElement('h3');
+      title.className = 'humanity-preview-card__title';
+      title.textContent = post.title;
+      body.append(meta, title);
+
+      if (typeof post.caption === 'string' && post.caption.trim()) {
+        const caption = document.createElement('p');
+        caption.className = 'humanity-preview-card__caption';
+        caption.textContent = post.caption;
+        body.appendChild(caption);
+      }
+
+      const instagramUrl = getSafeInstagramUrl(post.instagram_url);
+      if (instagramUrl) {
+        const link = document.createElement('a');
+        link.className = 'humanity-preview-card__link';
+        link.href = instagramUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Lihat dokumentasi lengkap di Instagram';
+        body.appendChild(link);
+      }
+      article.append(imageWrap, body);
+      return article;
+    }
+
+    async function loadHumanityHighlights() {
+      const grid = document.getElementById('humanity-highlights');
+      const state = document.getElementById('humanity-highlights-state');
+      try {
+        const response = await fetch(humanityHighlightsEndpoint, {
+          headers: { Accept: 'application/json' },
+          cache: 'no-store'
+        });
+        if (!response.ok) throw new Error('Humanity highlights request failed: ' + response.status);
+        const posts = await response.json();
+        if (!Array.isArray(posts)) throw new Error('Public humanity highlights response is invalid.');
+        const cards = posts.slice(0, 2).map(createHumanityHighlight);
+        grid.replaceChildren(...cards);
+        grid.hidden = cards.length === 0;
+        grid.setAttribute('aria-busy', 'false');
+        state.hidden = cards.length > 0;
+        state.textContent = cards.length > 0
+          ? ''
+          : 'Dokumentasi bantuan sosial terbaru akan ditampilkan di sini.';
+      } catch (error) {
+        console.error('[homepage] Failed to load humanity highlights:', error);
+        grid.replaceChildren();
+        grid.hidden = true;
+        grid.setAttribute('aria-busy', 'false');
+        state.hidden = false;
+        state.textContent = 'Sorotan dokumentasi belum dapat dimuat. Silakan coba beberapa saat lagi.';
+      }
+    }
+
+    document.getElementById('current-year').textContent = String(new Date().getFullYear());
+    refreshPublicStats();
+    window.setInterval(refreshPublicStats, 60000);
+    loadHumanityHighlights();
+
+    if ('IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.14 });
+      document.querySelectorAll('.reveal').forEach(element => revealObserver.observe(element));
+    } else {
+      document.querySelectorAll('.reveal').forEach(element => element.classList.add('is-visible'));
+    }
+  </script>
+</body>
+</html>
