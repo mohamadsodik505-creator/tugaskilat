@@ -10,4 +10,4 @@
   node_bundler = "esbuild"
 
 [functions."okeconnect-queue-scheduled"]
-  schedule = "*/5 * * * *"
+  schedule = "* * * * *"
