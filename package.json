@@ -1,0 +1,8 @@
+{
+  "name": "shoopymail",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-site.js",
+    "test": "node --test"
+  }
+}
