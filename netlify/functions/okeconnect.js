@@ -233,9 +233,13 @@ async function triggerQueueWorker() {
   }
 }
 
-async function processQueue() {
+async function reapExpiredWithdrawals() {
   requireEnvironment();
-  await serviceRequest('/rest/v1/rpc/reap_worker_ewallet_withdrawals', 'POST', {});
+  return serviceRequest('/rest/v1/rpc/reap_worker_ewallet_withdrawals', 'POST', {});
+}
+
+async function processQueue() {
+  await reapExpiredWithdrawals();
   await reconcileProviderStatuses();
 
   let processed = 0;
@@ -315,6 +319,7 @@ async function reconcileProviderStatuses() {
 }
 
 exports.processQueue = processQueue;
+exports.reapExpiredWithdrawals = reapExpiredWithdrawals;
 exports.triggerQueueWorker = triggerQueueWorker;
 
 function requireEnvironment() {

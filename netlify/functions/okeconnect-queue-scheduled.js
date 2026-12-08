@@ -1,4 +1,4 @@
-const { triggerQueueWorker } = require('./okeconnect');
+const { reapExpiredWithdrawals, triggerQueueWorker } = require('./okeconnect');
 
 exports.handler = async () => {
   if (process.env.WITHDRAWAL_QUEUE_SCHEDULER_ENABLED !== 'true') {
@@ -6,8 +6,12 @@ exports.handler = async () => {
   }
 
   try {
+    const reapedCount = await reapExpiredWithdrawals();
+    console.info('[WITHDRAWAL QUEUE] Scheduled reaper completed:', {
+      processed: reapedCount
+    });
     await triggerQueueWorker();
-    return json(200, { status: 'triggered' });
+    return json(200, { status: 'triggered', reaped: reapedCount });
   } catch (error) {
     console.error('[WITHDRAWAL QUEUE] Scheduled trigger failed:', error.message);
     throw error;
