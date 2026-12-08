@@ -2135,10 +2135,7 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
   };
  },
   markWithdrawQueueWaiting() {
-   clearInterval(this.withdrawGuardTimer);
-   this.withdrawGuardTimer = null;
-   this.withdrawGuard.phase = 'queue';
-   this.withdrawGuard.secondsLeft = 0;
+   this.stopWithdrawGuard();
   },
   showWithdrawOutcome(type, title, message, ref = '') {
    this.stopWithdrawGuard();
@@ -2389,8 +2386,9 @@ if (status.queue_status === 'needs_review') {
 setResult({
  success: false,
  uncertain: true,
- message: 'Status transaksi belum dapat dipastikan. Jangan ajukan ulang; transaksi sedang diperiksa.'
+ message: 'Status provider belum final. Sistem akan mengecek ulang otomatis; jangan ajukan withdraw ini lagi.'
 });
+this.startPollingStatus(withdrawId, isRef);
 return;
 }
 
@@ -2407,7 +2405,7 @@ setResult({
 setResult({
  success: false,
  uncertain: true,
- message: 'Antrean masih berjalan lebih lama dari perkiraan. Jangan ajukan ulang; cek riwayat withdraw.'
+ message: 'Pengecekan provider masih berjalan otomatis. Jangan ajukan ulang; status akan diperbarui di riwayat withdraw.'
 });
 },
 // [WD-V3] Referral Bank Withdraw (Manual)
@@ -5382,8 +5380,8 @@ class="px-4 sm:px-6 lg:px-8 py-6">
    <h2 id="withdraw-guard-title" class="withdraw-status-title">Memproses penarikan</h2>
    <p id="withdraw-guard-message" class="withdraw-status-message">Sistem sedang mencatat dan mengirim permintaan withdraw kamu ke server pusat. Mohon tunggu hingga proses selesai dan status transaksi ditampilkan.</p>
    <div id="withdraw-guard-warning" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-    <p class="text-xs font-extrabold leading-5 text-red-700">TOLONG JANGAN CLOSE WEB/KELUAR APLIKASI</p>
-    <p class="mt-1 text-xs leading-5 text-red-700">Sistem sedang mencatat withdraw kamu. Mohon jangan tinggalkan web karena hal tersebut dapat mengganggu request ke server pusat.</p>
+    <p class="text-xs font-extrabold leading-5 text-red-700">TUNGGU KONFIRMASI ANTREAN</p>
+    <p class="mt-1 text-xs leading-5 text-red-700">Tunggu sampai permintaan dikonfirmasi masuk antrean. Setelah itu proses berjalan di server dan dashboard boleh ditutup. Jangan ajukan ulang sebelum status final.</p>
    </div>
  </section>
 </div>
