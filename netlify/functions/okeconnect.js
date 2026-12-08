@@ -471,9 +471,9 @@ async function finishQueueItem(withdrawalId, status) {
 }
 
 function queueStatusForOutcome(outcome) {
+  if (outcome === 'success') return 'completed';
   if (outcome === 'failed') return 'failed';
-  if (outcome === 'needs_review') return 'needs_review';
-  return 'completed';
+  return 'needs_review';
 }
 
 async function claimWithdrawal(row, userId) {
