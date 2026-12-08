@@ -140,7 +140,7 @@ exports.handler = async (event) => {
       try {
         providerResult = await callVps('withdraw', buildWithdrawPayload(claimed));
       } catch (error) {
-        logVpsFailure('withdraw', error);
+        logVpsFailure('withdraw', error, claimed.id);
         await finalizeWithdrawal(
           claimed.id,
           'needs_review',
@@ -175,7 +175,7 @@ exports.handler = async (event) => {
     try {
       providerResult = await callVps('check-status', buildStatusPayload(withdrawal));
     } catch (error) {
-      logVpsFailure('check-status', error);
+      logVpsFailure('check-status', error, withdrawal.id);
       return json(502, {
         status: 'processing',
         message: 'Status transaksi belum dapat diperiksa. Coba kembali beberapa saat lagi.'
@@ -235,6 +235,9 @@ async function triggerQueueWorker() {
 
 async function processQueue() {
   requireEnvironment();
+  await serviceRequest('/rest/v1/rpc/reap_worker_ewallet_withdrawals', 'POST', {});
+  await reconcileProviderStatuses();
+
   let processed = 0;
   const maxItemsPerWorker = 10;
   while (processed < maxItemsPerWorker) {
@@ -253,14 +256,9 @@ async function processQueue() {
       validateWithdrawal(withdrawal, 'process-queued');
       providerResult = await callVps('withdraw', buildWithdrawPayload(withdrawal));
     } catch (error) {
-      logVpsFailure('queued-withdraw', error);
-      await finalizeWithdrawal(
-        withdrawalId,
-        'needs_review',
-        null,
-        JSON.stringify({ stage: 'queued_vps_request', ...getSafeErrorDetails(error) })
-      );
-      await finishQueueItem(withdrawalId, 'needs_review');
+      logVpsFailure('queued-withdraw', error, withdrawalId);
+      // Keep the queue lease open. The scheduled reaper will refund only if
+      // the VPS did not persist a provider reference within five minutes.
       continue;
     }
 
@@ -277,6 +275,43 @@ async function processQueue() {
     await triggerQueueWorker();
   }
   return { processed };
+}
+
+async function reconcileProviderStatuses() {
+  const withdrawals = await serviceRequest(
+    '/rest/v1/rpc/claim_due_worker_ewallet_status_checks',
+    'POST',
+    { p_limit: 3 }
+  );
+  if (!Array.isArray(withdrawals)) {
+    throw new HttpError(502, 'Daftar pemeriksaan status withdraw tidak valid.');
+  }
+
+  for (const withdrawal of withdrawals) {
+    try {
+      const providerResult = await callVps('check-status', {
+        ref_id: withdrawal.okeconnect_ref_id,
+        product_code: withdrawal.product_code,
+        customer_number: withdrawal.customer_number,
+        withdraw_id: withdrawal.withdrawal_id
+      });
+      const outcome = normalizeOutcome(providerResult);
+      await finalizeWithdrawal(
+        withdrawal.withdrawal_id,
+        outcome,
+        providerResult.ref_id || withdrawal.okeconnect_ref_id,
+        JSON.stringify(providerResult)
+      );
+      if (outcome === 'success' || outcome === 'failed') {
+        await finishQueueItem(
+          withdrawal.withdrawal_id,
+          queueStatusForOutcome(outcome)
+        );
+      }
+    } catch (error) {
+      logVpsFailure('automatic-check-status', error, withdrawal.withdrawal_id);
+    }
+  }
 }
 
 exports.processQueue = processQueue;
@@ -498,10 +533,12 @@ function buildStatusPayload(row) {
 
 async function callVps(action, body) {
   const targetUrl = `${VPS_PROXY_URL.replace(/\/$/, '')}/${action}`;
+  const withdrawalId = body.withdraw_id || null;
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 45000);
   let response;
   try {
+    console.info('[OKE BRIDGE] Sending VPS request:', { action, withdrawal_id: withdrawalId });
     response = await fetch(targetUrl, {
       method: 'POST',
       redirect: 'error',
@@ -532,6 +569,12 @@ async function callVps(action, body) {
   if (!result || typeof result !== 'object' || Array.isArray(result)) {
     throw new Error('Format response provider tidak valid.');
   }
+  console.info('[OKE BRIDGE] VPS response received:', {
+    action,
+    withdrawal_id: withdrawalId,
+    status: String(result.status || 'unknown'),
+    has_ref_id: Boolean(result.ref_id)
+  });
   return result;
 }
 
@@ -544,9 +587,10 @@ function getSafeErrorDetails(error) {
   };
 }
 
-function logVpsFailure(action, error) {
+function logVpsFailure(action, error, withdrawalId = null) {
   console.error('[OKE BRIDGE] VPS request failed:', {
     action,
+    withdrawal_id: withdrawalId,
     ...getSafeErrorDetails(error)
   });
 }
