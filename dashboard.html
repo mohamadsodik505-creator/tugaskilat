@@ -1230,7 +1230,7 @@ withdrawOtpCode: '',
 withdrawOtpError: '',
 withdrawOtpSending: false,
 withdrawOtpVerifying: false,
-withdrawDebugOpen: false,
+withdrawDebugOpen: true,
 withdrawDebugLogs: [],
 logWithdrawDebug(type, message) {
  const rawMessage = typeof message === 'object'
@@ -2310,6 +2310,8 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
 // [WD-V3] Main Process Withdraw (Unified for Saldo & Referral E-Wallet)
 async processWithdraw(source = 'saldo') {
 const isRef = source === 'referral';
+this.withdrawDebugOpen = true;
+this.logWithdrawDebug('WITHDRAW START', isRef ? 'Memulai withdraw referral.' : 'Memulai withdraw saldo utama.');
 if (isRef ? this.refIsSubmitting : this.isSubmittingWithdraw) return;
 const walletKey = isRef ? this.refSelectedWallet : this.selectedEwallet;
 const nominal = isRef ? this.refSelectedNominal : this.selectedNominal;
