@@ -116,11 +116,16 @@ function requireEnvironment() {
   ];
   const missing = names.filter((name) => !process.env[name]);
   if (missing.length) {
-    throw new HttpError(503, 'Konfigurasi OTP belum lengkap.');
+    console.error('[OTP WITHDRAW] Missing SMTP/Supabase environment:', missing);
+    throw new HttpError(503, `Konfigurasi OTP belum lengkap: ${missing.join(', ')}`);
   }
-  if (!process.env.WITHDRAWAL_QUEUE_SECRET ||
-      (!process.env.DEPLOY_PRIME_URL && !process.env.URL)) {
-    throw new HttpError(503, 'Konfigurasi antrean OTP belum lengkap.');
+  if (!process.env.WITHDRAWAL_QUEUE_SECRET) {
+    console.error('[OTP WITHDRAW] Missing queue environment:', ['WITHDRAWAL_QUEUE_SECRET']);
+    throw new HttpError(503, 'Konfigurasi OTP belum lengkap: WITHDRAWAL_QUEUE_SECRET');
+  }
+  if (!process.env.DEPLOY_PRIME_URL && !process.env.URL) {
+    console.error('[OTP WITHDRAW] Missing site URL environment');
+    throw new HttpError(503, 'Konfigurasi OTP belum lengkap: DEPLOY_PRIME_URL/URL');
   }
 }
 
