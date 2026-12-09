@@ -21,6 +21,23 @@ return data;
 }
 // [WD-V3] PROXY CONFIGURATION
 const PROXY_BASE = '/.netlify/functions/okeconnect';
+const OTP_BASE = '/.netlify/functions/otp-withdraw';
+async function callSecureOtp(action, withdrawId, code = '') {
+const { data, error } = await supabase.auth.getSession();
+if (error) throw error;
+if (!data?.session?.access_token) throw new Error('Sesi login berakhir. Silakan login kembali.');
+const response = await fetch(OTP_BASE + '?action=' + encodeURIComponent(action), {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+'Authorization': 'Bearer ' + data.session.access_token
+},
+body: JSON.stringify({ withdraw_id: withdrawId, code })
+});
+const result = await response.json().catch(() => ({}));
+if (!response.ok) throw new Error(result.message || 'Layanan OTP tidak dapat diproses.');
+return result;
+}
 async function callSecureOkeconnect(action, withdrawId) {
 const { data, error } = await supabase.auth.getSession();
 if (error) throw error;
@@ -1202,6 +1219,13 @@ withdrawSubView: 'overview',
 ewalletStatus: null, // [WD-V3] For polling status
 pollingTimer: null, // [WD-V3] Timer ID
 proxyResult: {}, // [WD-V3] Result banner
+withdrawOtpModal: false,
+withdrawOtpId: null,
+withdrawOtpIsRef: false,
+withdrawOtpCode: '',
+withdrawOtpError: '',
+withdrawOtpSending: false,
+withdrawOtpVerifying: false,
 // [WD-V3] Referral Withdraw Specifics
 refSelectedWallet: null,
 refSelectedNominal: null,
@@ -1846,7 +1870,7 @@ return progress === null ? 'Waktu belum tersedia' : `${progress}%`;
 async fetchSettings() {
 const { data, error } = await supabase
 .from('worker_settings_public')
-.select('gmail_password, worker_rate_per_account, announcement, whatsapp_link')
+.select('worker_rate_per_account, announcement, whatsapp_link')
 .single();
 if (error) {
 console.error('[fetchSettings]', error);
@@ -2185,9 +2209,82 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
    clearTimeout(timeoutId);
   }
  },
+  async openWithdrawOtp(withdrawId, isRef = false) {
+   this.stopWithdrawGuard();
+   this.withdrawOtpModal = true;
+   this.withdrawOtpId = withdrawId;
+   this.withdrawOtpIsRef = isRef;
+   this.withdrawOtpCode = '';
+   this.withdrawOtpError = '';
+   this.withdrawOtpSending = true;
+   try {
+    await callSecureOtp('send', withdrawId);
+   } catch (error) {
+    this.withdrawOtpError = error.message || 'Kode OTP gagal dikirim.';
+   } finally {
+    this.withdrawOtpSending = false;
+   }
+  },
+  closeWithdrawOtp() {
+   this.withdrawOtpModal = false;
+   this.withdrawOtpId = null;
+   this.withdrawOtpIsRef = false;
+   this.withdrawOtpCode = '';
+   this.withdrawOtpError = '';
+  },
+  async resendWithdrawOtp() {
+   if (!this.withdrawOtpId) return;
+   this.withdrawOtpSending = true;
+   this.withdrawOtpError = '';
+   try {
+    await callSecureOtp('send', this.withdrawOtpId);
+   } catch (error) {
+    this.withdrawOtpError = error.message || 'Kode OTP gagal dikirim ulang.';
+   } finally {
+    this.withdrawOtpSending = false;
+   }
+  },
+  async verifyWithdrawOtp() {
+   if (!this.withdrawOtpId || !/^[0-9]{6}$/.test(this.withdrawOtpCode)) {
+    this.withdrawOtpError = 'Masukkan 6 digit kode OTP.';
+    return;
+   }
+   this.withdrawOtpVerifying = true;
+   this.withdrawOtpError = '';
+   try {
+    const result = await callSecureOtp('verify', this.withdrawOtpId, this.withdrawOtpCode);
+    if (result.failed) {
+     this.closeWithdrawOtp();
+     this.showWithdrawOutcome('failed', 'Withdraw dibatalkan', result.message);
+     await this.fetchSaldo();
+     await this.fetchWithdrawHistory();
+     return;
+    }
+    if (!result.success) {
+     this.withdrawOtpError = result.message || 'Kode OTP salah.';
+     return;
+    }
+    const verifiedWithdrawId = this.withdrawOtpId;
+    const verifiedIsRef = this.withdrawOtpIsRef;
+    this.closeWithdrawOtp();
+    this.markWithdrawQueueWaiting();
+    await this.monitorEwalletQueue(verifiedWithdrawId, verifiedIsRef, {
+     success: false,
+     queued: true,
+     message: 'OTP terverifikasi. Withdraw masuk antrean.'
+    });
+   } catch (error) {
+    this.withdrawOtpError = error.message || 'Kode OTP tidak dapat diverifikasi.';
+   } finally {
+    this.withdrawOtpVerifying = false;
+   }
+  },
 // [WD-V3] Main Process Withdraw (Unified for Saldo & Referral E-Wallet)
 async processWithdraw(source = 'saldo') {
 const isRef = source === 'referral';
+if (isRef ? this.refIsSubmitting : this.isSubmittingWithdraw) return;
+if (isRef) this.refIsSubmitting = true;
+else this.isSubmittingWithdraw = true;
 const walletKey = isRef ? this.refSelectedWallet : this.selectedEwallet;
 const nominal = isRef ? this.refSelectedNominal : this.selectedNominal;
 const code = isRef ? this.refSelectedProductCode : this.selectedProductCode;
@@ -2226,9 +2323,6 @@ alert('Permintaan sedang diproses. Tunggu sebentar.');
 return;
 }
 
- if (isRef) this.refIsSubmitting = true;
- else this.isSubmittingWithdraw = true;
-
  try {
   await this.startWithdrawGuard();
 const { data: rpcData, error: rpcError } = await supabase.rpc('create_worker_withdrawal', {
@@ -2260,6 +2354,13 @@ this.selectedNominal = null;
 this.selectedProductCode = null;
 this.ewalletNumber = '';
 this.ewalletOwner = '';
+}
+
+if (String(newRow.status || '').toLowerCase() === 'awaiting_otp') {
+ await this.openWithdrawOtp(newRow.id, isRef);
+ await this.fetchSaldo();
+ await this.fetchWithdrawHistory();
+ return;
 }
 
  let proxyJson;
@@ -2306,7 +2407,7 @@ await this.fetchSaldo();
 await this.fetchWithdrawHistory();
 return;
 } else if (proxyJson.status === 'failed') {
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala di server H2H. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
 const failedResult = {
  success: false,
  refunded: true,
@@ -2381,7 +2482,7 @@ this.startPollingStatus(withdrawId, isRef);
 return;
 }
 if (status.queue_status === 'failed' || status.withdrawal_status === 'failed') {
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala di server H2H. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
 setResult({
  success: false,
  refunded: true,
@@ -2479,7 +2580,7 @@ await this.fetchLeaderboard();
 await this.fetchRecentActivities();
 } else if (wdStatus === 'failed' || wdStatus === 'gagal') {
 clearInterval(this.pollingTimer);
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala di server H2H. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
 // Check if refund happened (server side usually handles this on callback)
 // If not, client side refund fallback could go here, but risky.
 if (isRef) this.refProxyResult = { success: false, refunded: true, message: 'Transaksi Gagal. Saldo dikembalikan.' };
@@ -4596,7 +4697,7 @@ bg-[#5d829e] text-white hover:bg-[#4d718c]">
 </div>
 <section x-show="activeMenu === 'withdraw'" x-cloak class="withdraw-recent-history mt-6 overflow-hidden border border-[#858b7b] bg-white shadow-sm">
 <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-300 bg-[#404040] px-4 py-3 text-white"><h3 class="font-bold">Riwayat Withdraw Terbaru</h3><button @click="switchMenu('riwayat-wd')" class="border border-white/60 bg-white px-2 py-1 text-[10px] font-bold text-[#1e3a8a]">Lihat Semua Riwayat</button></div>
-<div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-[11px]"><thead class="bg-slate-100 text-slate-700"><tr><th class="border p-2 text-left">Tanggal</th><th class="border p-2 text-left">Metode / Produk</th><th class="border p-2 text-left">Nomor Tujuan</th><th class="border p-2 text-right">Nominal</th><th class="border p-2 text-right">Fee Admin</th><th class="border p-2 text-center">Status</th><th class="border p-2 text-center">Aksi</th></tr></thead><tbody><template x-for="(recentWd, recentIndex) in (withdrawHistory || []).slice(0,5)" :key="recentWd.id || recentIndex"><tr class="odd:bg-white even:bg-slate-50"><td class="border p-2 whitespace-nowrap" x-text="recentWd.created_at ? new Date(recentWd.created_at).toLocaleDateString('id-ID') : '-' "></td><td class="border p-2" x-text="recentWd.method || recentWd.product_code || '-' "></td><td class="border p-2" x-text="recentWd.account_number || recentWd.customer_number || '-' "></td><td class="border p-2 text-right" x-text="'Rp ' + (recentWd.amount || 0).toLocaleString('id-ID')"></td><td class="border p-2 text-right" x-text="'Rp ' + (recentWd.fee || 0).toLocaleString('id-ID')"></td><td class="border p-2 text-center" x-text="(recentWd.status || '-').toUpperCase()"></td><td class="border p-2 text-center"><details class="receipt-trigger"><summary class="receipt-open">📜 Lihat Struk</summary><div class="receipt-dialog"><div class="receipt-paper"><div class="border-b-4 border-double border-[#1e3a8a] pb-3 text-center"><img src="assets/official-seal.png" onerror="this.onerror=null; this.src='assets/official-seal.jpg';" alt="Stempel ShoopyMail" class="mx-auto mb-2 w-[70px] max-w-full h-auto object-contain"><h2 class="text-sm font-bold">SHOOPYMAIL OFFICIAL WITHDRAWAL SLIP</h2></div><div class="receipt-lines"><div><span>ID Transaksi</span><strong x-text="recentWd.id || '-' "></strong></div><div><span>Ref ID OkeConnect</span><strong x-text="recentWd.okeconnect_ref_id || '-' "></strong></div><div><span>Nominal</span><strong x-text="'Rp ' + (recentWd.amount || 0).toLocaleString('id-ID')"></strong></div><div><span>Status</span><strong x-text="(recentWd.status || '-').toUpperCase()"></strong></div></div><div class="mt-4 flex justify-center gap-2"><button type="button" onclick="window.print()" class="receipt-button">🖨️ Simpan / Cetak Struk PDF</button><button type="button" onclick="this.closest('details').open=false" class="receipt-button">Tutup</button></div></div></div></details></td></tr></template><tr x-show="!withdrawHistory || withdrawHistory.length === 0"><td colspan="7" class="border p-4 text-center text-slate-500">Belum ada transaksi penarikan.</td></tr></tbody></table></div>
+<div class="overflow-x-auto"><table class="w-full min-w-[760px] border-collapse text-[11px]"><thead class="bg-slate-100 text-slate-700"><tr><th class="border p-2 text-left">Tanggal</th><th class="border p-2 text-left">Metode / Produk</th><th class="border p-2 text-left">Nomor Tujuan</th><th class="border p-2 text-right">Nominal</th><th class="border p-2 text-right">Fee Admin</th><th class="border p-2 text-center">Status</th><th class="border p-2 text-center">Aksi</th></tr></thead><tbody><template x-for="(recentWd, recentIndex) in (withdrawHistory || []).slice(0,5)" :key="recentWd.id || recentIndex"><tr class="odd:bg-white even:bg-slate-50"><td class="border p-2 whitespace-nowrap" x-text="recentWd.created_at ? new Date(recentWd.created_at).toLocaleDateString('id-ID') : '-' "></td><td class="border p-2" x-text="recentWd.method || recentWd.product_code || '-' "></td><td class="border p-2" x-text="recentWd.account_number || recentWd.customer_number || '-' "></td><td class="border p-2 text-right" x-text="'Rp ' + (recentWd.amount || 0).toLocaleString('id-ID')"></td><td class="border p-2 text-right" x-text="'Rp ' + (recentWd.fee || 0).toLocaleString('id-ID')"></td><td class="border p-2 text-center" x-text="(recentWd.status || '-').toUpperCase()"></td><td class="border p-2 text-center"><details class="receipt-trigger"><summary class="receipt-open">📜 Lihat Struk</summary><div class="receipt-dialog"><div class="receipt-paper"><div class="border-b-4 border-double border-[#1e3a8a] pb-3 text-center"><img src="assets/official-seal.png" onerror="this.onerror=null; this.src='assets/official-seal.jpg';" alt="Stempel ShoopyMail" class="mx-auto mb-2 w-[70px] max-w-full h-auto object-contain"><h2 class="text-sm font-bold">SHOOPYMAIL OFFICIAL WITHDRAWAL SLIP</h2></div><div class="receipt-lines"><div><span>ID Transaksi</span><strong x-text="recentWd.id || '-' "></strong></div><div><span>Kode Referensi</span><strong x-text="recentWd.okeconnect_ref_id || '-' "></strong></div><div><span>Nominal</span><strong x-text="'Rp ' + (recentWd.amount || 0).toLocaleString('id-ID')"></strong></div><div><span>Status</span><strong x-text="(recentWd.status || '-').toUpperCase()"></strong></div></div><div class="mt-4 flex justify-center gap-2"><button type="button" onclick="window.print()" class="receipt-button">🖨️ Simpan / Cetak Struk PDF</button><button type="button" onclick="this.closest('details').open=false" class="receipt-button">Tutup</button></div></div></div></details></td></tr></template><tr x-show="!withdrawHistory || withdrawHistory.length === 0"><td colspan="7" class="border p-4 text-center text-slate-500">Belum ada transaksi penarikan.</td></tr></tbody></table></div>
 </section>
 <!-- END SECTION: WITHDRAW -->
 <!-- [PULSA-V1] SECTION: PULSA & MASA AKTIF -->
@@ -4614,7 +4715,7 @@ class="px-4 sm:px-6 lg:px-8 py-6">
 </div>
 <div class="relative z-10">
 <h2 class="text-2xl font-extrabold tracking-tight mb-1">Pulsa & Masa Aktif</h2>
-<p class="text-amber-50 text-sm font-medium">Transaksi instan 24 jam via sistem H2H</p>
+<p class="text-amber-50 text-sm font-medium">Transaksi instan 24 jam dengan pemrosesan otomatis</p>
 </div>
 </div>
 <div class="grid grid-cols-2 gap-4">
@@ -5402,6 +5503,32 @@ class="px-4 sm:px-6 lg:px-8 py-6">
 </div>
 </div>
 </main>
+<div x-show="withdrawOtpModal" x-cloak class="fixed inset-0 z-[10001] flex items-center justify-center p-4" style="background:rgba(31,35,31,.34);backdrop-filter:blur(6px)">
+ <section role="dialog" aria-modal="true" aria-labelledby="withdraw-otp-title" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+  <h2 id="withdraw-otp-title" class="text-lg font-bold text-slate-900">Verifikasi Withdraw</h2>
+  <p class="mt-2 text-sm text-slate-600">Kode 6 digit dikirim ke email terdaftar. Masa berlaku 5 menit. Jangan bagikan kode kepada siapapun.</p>
+  <input
+   type="text"
+   inputmode="numeric"
+   autocomplete="one-time-code"
+   maxlength="6"
+   x-model="withdrawOtpCode"
+   @input="withdrawOtpCode = withdrawOtpCode.replace(/[^0-9]/g,'').slice(0,6)"
+   class="mt-4 w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.35em]"
+   placeholder="••••••"
+  >
+  <p x-show="withdrawOtpError" x-text="withdrawOtpError" class="mt-3 text-sm font-medium text-red-700"></p>
+  <button type="button" @click="verifyWithdrawOtp()" :disabled="withdrawOtpVerifying || withdrawOtpCode.length !== 6"
+   class="mt-4 w-full rounded-lg bg-[#252a25] px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+   x-text="withdrawOtpVerifying ? 'Memverifikasi...' : 'Konfirmasi Withdraw'">
+  </button>
+  <button type="button" @click="resendWithdrawOtp()" :disabled="withdrawOtpSending"
+   class="mt-2 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
+   x-text="withdrawOtpSending ? 'Mengirim...' : 'Kirim ulang OTP'">
+  </button>
+  <button type="button" @click="closeWithdrawOtp()" class="mt-3 w-full text-xs font-bold text-slate-500">Nanti saja</button>
+ </section>
+</div>
 <div id="withdraw-guard-overlay" aria-hidden="true" class="withdraw-guard-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden p-4">
   <section role="dialog" aria-modal="true" aria-labelledby="withdraw-guard-title" aria-describedby="withdraw-guard-message withdraw-guard-warning" class="withdraw-status-card">
    <div class="withdraw-status-icon is-loading" aria-hidden="true">
