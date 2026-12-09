@@ -4,5 +4,8 @@
   "scripts": {
     "build": "node scripts/build-site.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.5"
   }
 }
