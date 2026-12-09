@@ -2222,6 +2222,9 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
     await callSecureOtp('send', withdrawId);
    } catch (error) {
     this.withdrawOtpError = error.message || 'Kode OTP gagal dikirim.';
+    await this.fetchSaldo();
+    await this.fetchWithdrawHistory();
+    this.stopWithdrawGuard();
    } finally {
     this.withdrawOtpSending = false;
    }
