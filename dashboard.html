@@ -35,7 +35,11 @@ headers: {
 body: JSON.stringify({ withdraw_id: withdrawId, code })
 });
 const result = await response.json().catch(() => ({}));
-if (!response.ok) throw new Error(result.message || 'Layanan OTP tidak dapat diproses.');
+if (!response.ok) {
+throw new Error(
+ `HTTP ${response.status}: ${result.message || 'Layanan OTP tidak dapat diproses.'}`
+);
+}
 return result;
 }
 async function callSecureOkeconnect(action, withdrawId) {
@@ -1226,6 +1230,21 @@ withdrawOtpCode: '',
 withdrawOtpError: '',
 withdrawOtpSending: false,
 withdrawOtpVerifying: false,
+withdrawDebugOpen: false,
+withdrawDebugLogs: [],
+logWithdrawDebug(type, message) {
+ const rawMessage = typeof message === 'object'
+  ? JSON.stringify(message)
+  : String(message || '');
+ const safeMessage = rawMessage.replace(/<[^>]*>/g, '').slice(0, 300);
+ const entry = {
+  time: new Date().toLocaleTimeString('id-ID'),
+  type: String(type || 'DEBUG').toUpperCase(),
+  message: safeMessage
+ };
+ this.withdrawDebugLogs = [entry, ...this.withdrawDebugLogs].slice(0, 30);
+ console.log('[WITHDRAW DEBUG]', entry);
+},
 // [WD-V3] Referral Withdraw Specifics
 refSelectedWallet: null,
 refSelectedNominal: null,
@@ -2220,8 +2239,10 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
    this.withdrawOtpSending = true;
    try {
     await callSecureOtp('send', withdrawId);
+    this.logWithdrawDebug('OTP SEND', 'Request send berhasil diterima.');
    } catch (error) {
     this.withdrawOtpError = error.message || 'Kode OTP gagal dikirim.';
+    this.logWithdrawDebug('OTP SEND ERROR', error.message);
     await this.fetchSaldo();
     await this.fetchWithdrawHistory();
     this.stopWithdrawGuard();
@@ -2242,8 +2263,10 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
    this.withdrawOtpError = '';
    try {
     await callSecureOtp('send', this.withdrawOtpId);
+    this.logWithdrawDebug('OTP RESEND', 'Request resend berhasil diterima.');
    } catch (error) {
     this.withdrawOtpError = error.message || 'Kode OTP gagal dikirim ulang.';
+    this.logWithdrawDebug('OTP RESEND ERROR', error.message);
    } finally {
     this.withdrawOtpSending = false;
    }
@@ -2257,6 +2280,7 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
    this.withdrawOtpError = '';
    try {
     const result = await callSecureOtp('verify', this.withdrawOtpId, this.withdrawOtpCode);
+    this.logWithdrawDebug('OTP VERIFY', result.success ? 'Kode OTP valid.' : (result.message || 'Kode OTP ditolak.'));
     if (result.failed) {
      this.closeWithdrawOtp();
      this.showWithdrawOutcome('failed', 'Withdraw dibatalkan', result.message);
@@ -2345,6 +2369,14 @@ if (rpcError) throw rpcError;
  const newRow = Array.isArray(rpcData) ? rpcData[0] : rpcData;
  if (!newRow?.id) throw new Error('Permintaan withdraw tidak mendapat ID transaksi.');
   this.withdrawGuard.withdrawId = newRow.id;
+this.logWithdrawDebug('WITHDRAW RPC', {
+ id: newRow.id,
+ status: newRow.status
+});
+console.info('[WITHDRAW OTP] RPC result:', {
+ id: newRow.id,
+ status: newRow.status
+});
 
 if (isRef) {
 this.refSelectedWallet = null;
@@ -2438,6 +2470,7 @@ await this.fetchRecentActivities();
 
 } catch (e) {
 console.error(e);
+this.logWithdrawDebug('WITHDRAW RPC ERROR', e.message || String(e));
 if (isRef) this.refProxyResult = { success: false, message: e.message || 'Terjadi kesalahan sistem.' };
 else this.proxyResult = { success: false, message: e.message || 'Terjadi kesalahan sistem.' };
 } finally {
@@ -5517,6 +5550,27 @@ class="px-4 sm:px-6 lg:px-8 py-6">
 </div>
 </div>
 </main>
+<button type="button"
+ @click="withdrawDebugOpen = !withdrawDebugOpen"
+ class="fixed bottom-4 left-4 z-[10003] rounded-lg border border-slate-300 bg-white px-3 py-2 text-[11px] font-bold text-slate-700 shadow-lg">
+<span x-text="withdrawDebugOpen ? 'Tutup Log' : 'Log Withdraw'"></span>
+</button>
+<aside x-show="withdrawDebugOpen" x-cloak
+ class="fixed bottom-16 left-4 z-[10003] w-[min(360px,calc(100vw-32px))] rounded-xl border border-slate-300 bg-white p-3 shadow-2xl">
+ <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+  <strong class="text-xs text-slate-800">LOG DIAGNOSTIK WITHDRAW</strong>
+  <button type="button" @click="withdrawDebugLogs = []" class="text-[10px] font-bold text-slate-500">BERSIHKAN</button>
+ </div>
+ <div class="mt-2 max-h-56 space-y-2 overflow-y-auto">
+  <div x-show="withdrawDebugLogs.length === 0" class="text-[11px] text-slate-500">Belum ada log withdraw.</div>
+  <template x-for="(log, index) in withdrawDebugLogs" :key="index">
+   <div class="rounded-md border border-slate-200 bg-slate-50 p-2 font-mono text-[10px]">
+    <div class="font-bold text-slate-700" x-text="log.time + ' · ' + log.type"></div>
+    <div class="mt-1 break-words text-slate-600" x-text="log.message"></div>
+   </div>
+  </template>
+ </div>
+</aside>
 <div x-show="withdrawOtpModal" x-cloak class="fixed inset-0 z-[10001] flex items-center justify-center p-4" style="background:rgba(31,35,31,.34);backdrop-filter:blur(6px)">
  <section role="dialog" aria-modal="true" aria-labelledby="withdraw-otp-title" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
   <h2 id="withdraw-otp-title" class="text-lg font-bold text-slate-900">Verifikasi Withdraw</h2>
