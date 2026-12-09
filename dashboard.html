@@ -2210,6 +2210,7 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
   }
  },
   async openWithdrawOtp(withdrawId, isRef = false) {
+   if (this.withdrawOtpModal && this.withdrawOtpId === withdrawId) return;
    this.stopWithdrawGuard();
    this.withdrawOtpModal = true;
    this.withdrawOtpId = withdrawId;
@@ -2640,6 +2641,14 @@ this.withdrawHistory = (data || []).map(withdrawal => ({
 ...withdrawal,
 worker_display_status: this.getWorkerWithdrawalDisplayStatus(withdrawal)
 }));
+const awaitingOtp = (data || []).find(withdrawal =>
+ String(withdrawal?.status || '').toLowerCase() === 'awaiting_otp'
+);
+if (awaitingOtp && !this.withdrawOtpModal) {
+const isRef = String(awaitingOtp.type || '').toLowerCase() === 'referral'
+ && Boolean(awaitingOtp.wallet_type);
+await this.openWithdrawOtp(awaitingOtp.id, isRef);
+}
 },
 getWorkerWithdrawalDisplayStatus(withdrawal) {
 const status = String(withdrawal?.status || '').toLowerCase();
