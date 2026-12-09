@@ -22,6 +22,7 @@ return data;
 // [WD-V3] PROXY CONFIGURATION
 const PROXY_BASE = '/.netlify/functions/okeconnect';
 const OTP_BASE = '/.netlify/functions/otp-withdraw';
+const WORKER_EMAIL_BASE = '/.netlify/functions/worker-email';
 async function callSecureOtp(action, withdrawId, code = '') {
 const { data, error } = await supabase.auth.getSession();
 if (error) throw error;
@@ -39,6 +40,27 @@ if (!response.ok) {
 throw new Error(
  `HTTP ${response.status}: ${result.message || 'Layanan OTP tidak dapat diproses.'}`
 );
+}
+return result;
+}
+async function callWorkerEmail(action, payload = {}) {
+const { data, error } = await supabase.auth.getSession();
+if (error) throw error;
+if (!data?.session?.access_token) throw new Error('Sesi login berakhir. Silakan login kembali.');
+const response = await fetch(WORKER_EMAIL_BASE + '?action=' + encodeURIComponent(action), {
+method: 'POST',
+headers: {
+'Content-Type': 'application/json',
+'Authorization': 'Bearer ' + data.session.access_token
+},
+body: JSON.stringify(payload)
+});
+const result = await response.json().catch(() => ({}));
+if (!response.ok) {
+const error = new Error(result.message || 'Layanan verifikasi email tidak dapat diproses.');
+error.emailUpdated = result.email_updated === true;
+error.email = result.email || '';
+throw error;
 }
 return result;
 }
@@ -1156,6 +1178,21 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
 <div id="dashboard-app"
 x-data="{
 user: null,
+workerStatus: 'unknown',
+workerStatusError: '',
+workerEmailChangeCount: 0,
+workerEmailCode: '',
+workerEmailPurpose: '',
+workerEmailStage: '',
+workerEmailNewAddress: '',
+workerEmailPassword: '',
+workerEmailNotice: '',
+workerEmailNoticeType: '',
+workerEmailBusy: false,
+workerEmailChallengeActive: false,
+workerEmailSyncPending: false,
+showWorkerVerificationGate: false,
+workerVerificationGateAction: '',
 loading: true,
 activeMenu: 'dashboard',
 showMobileSidebar: false,
@@ -1314,7 +1351,177 @@ pulsaSelectedTier: null,
 pulsaIsSubmitting: false,
 pulsaResult: {},
 showPulsaConfirm: false,
+isWorkerActive() {
+return this.workerStatus === 'active';
+},
+requireActiveWorker(action) {
+if (this.isWorkerActive()) return true;
+this.workerVerificationGateAction = action;
+this.showWorkerVerificationGate = true;
+return false;
+},
+async refreshWorkerEmailState() {
+const { data, error } = await supabase.auth.getUser();
+if (error) {
+this.workerStatusError = 'Sesi akun belum dapat diperiksa. Coba muat ulang atau login kembali.';
+throw error;
+}
+if (data?.user) this.user = data.user;
+await this.fetchSaldo();
+if (this.workerStatus === 'unknown') throw new Error(this.workerStatusError);
+},
+async reloadWorkerEmailState() {
+this.workerEmailBusy = true;
+try {
+await this.refreshWorkerEmailState();
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+} catch (error) {
+this.workerEmailNotice = error.message || this.workerStatusError || 'Status akun belum dapat dimuat.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
+async sendWorkerVerificationCode() {
+this.workerEmailBusy = true;
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+try {
+const result = await callWorkerEmail('send-verification');
+if (result.already_verified) {
+this.workerStatus = result.status;
+this.workerEmailNotice = 'Alamat email akun ini sudah terverifikasi.';
+this.workerEmailNoticeType = 'success';
+return;
+}
+this.workerEmailPurpose = 'verify';
+this.workerEmailStage = 'verify';
+this.workerEmailChallengeActive = true;
+this.workerEmailCode = '';
+this.workerEmailNotice = result.message;
+this.workerEmailNoticeType = 'success';
+} catch (error) {
+this.workerEmailNotice = error.message || 'Kode verifikasi gagal dikirim.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
+async beginWorkerEmailChange() {
+this.workerEmailBusy = true;
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+try {
+const result = await callWorkerEmail('begin-email-change', {
+email: this.workerEmailNewAddress,
+password: this.workerEmailPassword
+});
+this.workerEmailPurpose = 'change';
+this.workerEmailStage = result.stage;
+this.workerEmailChallengeActive = true;
+this.workerEmailSyncPending = false;
+this.workerEmailCode = '';
+this.workerEmailPassword = '';
+this.workerEmailNotice = result.message;
+this.workerEmailNoticeType = 'success';
+} catch (error) {
+this.workerEmailNotice = error.message || 'Permintaan perubahan email gagal.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
+async resendWorkerEmailCode() {
+this.workerEmailBusy = true;
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+try {
+const result = await callWorkerEmail('resend');
+this.workerEmailStage = result.stage || this.workerEmailStage;
+this.workerEmailCode = '';
+this.workerEmailNotice = result.message;
+this.workerEmailNoticeType = 'success';
+} catch (error) {
+this.workerEmailNotice = error.message || 'Kode verifikasi gagal dikirim ulang.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
+async verifyWorkerEmailCode() {
+if (!/^[0-9]{6}$/.test(this.workerEmailCode)) {
+this.workerEmailNotice = 'Masukkan kode verifikasi 6 digit.';
+this.workerEmailNoticeType = 'error';
+return;
+}
+this.workerEmailBusy = true;
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+try {
+const result = await callWorkerEmail('verify-code', { code: this.workerEmailCode });
+if (!result.success) {
+this.workerEmailNotice = result.message || 'Kode verifikasi tidak cocok.';
+this.workerEmailNoticeType = 'error';
+return;
+}
+if (result.purpose === 'change' && result.stage === 'new') {
+this.workerEmailStage = 'new';
+this.workerEmailCode = '';
+this.workerEmailNotice = result.message;
+this.workerEmailNoticeType = 'success';
+return;
+}
+if (result.email) this.user = { ...this.user, email: result.email };
+if (Number.isFinite(Number(result.email_change_count))) {
+this.workerEmailChangeCount = Number(result.email_change_count);
+} else if (result.purpose === 'change') {
+this.workerEmailChangeCount += 1;
+}
+if (result.status) this.workerStatus = result.status;
+this.workerEmailNotice = result.message || 'Verifikasi email berhasil.';
+this.workerEmailNoticeType = 'success';
+this.workerEmailChallengeActive = false;
+this.workerEmailCode = '';
+this.workerEmailNewAddress = '';
+this.workerEmailPassword = '';
+this.workerEmailSyncPending = false;
+await this.refreshWorkerEmailState();
+} catch (error) {
+if (error.emailUpdated && error.email) {
+this.user = { ...this.user, email: error.email };
+this.workerEmailSyncPending = true;
+}
+this.workerEmailNotice = error.message || 'Kode verifikasi tidak dapat diproses.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
+async syncWorkerEmailChange() {
+this.workerEmailBusy = true;
+this.workerEmailNotice = '';
+this.workerEmailNoticeType = '';
+try {
+const result = await callWorkerEmail('finalize-email-change', {
+email: this.getUserEmail()
+});
+this.workerStatus = result.status || this.workerStatus;
+this.workerEmailChangeCount = Number(result.email_change_count) || this.workerEmailChangeCount;
+this.workerEmailSyncPending = false;
+this.workerEmailChallengeActive = false;
+this.workerEmailNotice = result.message;
+this.workerEmailNoticeType = 'success';
+await this.refreshWorkerEmailState();
+} catch (error) {
+this.workerEmailNotice = error.message || 'Sinkronisasi email belum berhasil.';
+this.workerEmailNoticeType = 'error';
+} finally {
+this.workerEmailBusy = false;
+}
+},
 openClaimJobModal() {
+if (!this.requireActiveWorker('mulai pekerjaan')) return;
 const availableSlots = 5 - this.activeJobs.length;
 if (availableSlots < 1) {
 this.jobNotice = 'Batas maksimal 5 job aktif telah tercapai.';
@@ -1337,6 +1544,7 @@ return false;
 }
 },
 confirmClaimJobs() {
+if (!this.requireActiveWorker('mulai pekerjaan')) return;
 const requestedCount = Number(this.claimJobCount);
 const availableSlots = 5 - this.activeJobs.length;
 if (!Number.isInteger(requestedCount) || requestedCount < 1 || requestedCount > availableSlots) {
@@ -1714,6 +1922,10 @@ if (menu === 'chat' || menu === 'hubungi-admin') {
 this.showMobileSidebar = false;
 return;
 }
+if (['withdraw', 'submit', 'jobs'].includes(menu) && !this.requireActiveWorker(menu === 'withdraw' ? 'melakukan penarikan' : 'mulai pekerjaan')) {
+this.showMobileSidebar = false;
+return;
+}
 this.activeMenu = menu;
 this.showMobileSidebar = false;
 if (menu === 'jobs') this.showWorkNotice = true;
@@ -1812,10 +2024,16 @@ day: 'numeric', month: 'long', year: 'numeric'
 },
 async fetchSaldo() {
 if (!this.user) return;
-const { data, error } = await supabase.from('workers').select('saldo, saldo_bonus, referral_code').eq('id', this.user.id).single();
+const { data, error } = await supabase.from('workers').select('saldo, saldo_bonus, referral_code, status, email_change_count').eq('id', this.user.id).single();
 this.saldo = data?.saldo || 0;
 this.saldoBonus = data?.saldo_bonus || 0;
 this.referralCode = data?.referral_code || '';
+const status = String(data?.status || '').toLowerCase();
+this.workerStatus = !error && ['active', 'pending', 'suspended'].includes(status) ? status : 'unknown';
+this.workerStatusError = this.workerStatus === 'unknown'
+? 'Status akun belum dapat dimuat. Coba muat ulang sebelum melanjutkan.'
+: '';
+this.workerEmailChangeCount = Number(data?.email_change_count) || 0;
 if (this.referralCode) {
 this.referralLink = window.location.origin + '/daftar.html?ref=' + this.referralCode;
 }
@@ -2289,6 +2507,7 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
   },
 // [WD-V3] Main Process Withdraw (Unified for Saldo & Referral E-Wallet)
 async processWithdraw(source = 'saldo') {
+if (!this.requireActiveWorker('melakukan penarikan')) return;
 const isRef = source === 'referral';
 if (isRef ? this.refIsSubmitting : this.isSubmittingWithdraw) return;
 const walletKey = isRef ? this.refSelectedWallet : this.selectedEwallet;
@@ -2529,6 +2748,7 @@ setResult({
 },
 // [WD-V3] Referral Bank Withdraw (Manual)
 async requestReferralBankWithdraw() {
+if (!this.requireActiveWorker('melakukan penarikan')) return;
 const amount = Number(this.referralWithdrawAmount);
 if (!amount || amount < 10000) { alert('Minimal withdraw Rp 10.000'); return; }
 if (amount > this.saldoBonus) { alert('Saldo bonus tidak cukup'); return; }
@@ -3179,6 +3399,7 @@ if (this.pulsaIsSubmitting) return false;
 return true;
 },
 async processPulsaBuy() {
+if (!this.requireActiveWorker('melakukan transaksi')) return;
 this.pulsaIsSubmitting = true;
 this.pulsaResult = {};
 try {
@@ -3434,7 +3655,7 @@ Keluar
 <div class="max-w-7xl mx-auto">
 <!-- HEADER BAR -->
 <header class="worker-topbar h-10 border-b border-slate-300 px-4 flex items-center justify-between text-xs">
-<div class="flex items-center gap-3 min-w-0"><span class="font-bold text-slate-800">CV. Shoopymail <span class="font-normal text-slate-500">/ Worker Portal</span></span><span class="worker-topbar__separator text-slate-500">|</span><span class="worker-topbar__user text-slate-700 truncate"><span class="font-semibold" x-text="getUserName()"></span> <span class="text-emerald-700">Aktif</span></span></div>
+<div class="flex items-center gap-3 min-w-0"><span class="font-bold text-slate-800">TugasKilat <span class="font-normal text-slate-500">/ Worker Portal</span></span><span class="worker-topbar__separator text-slate-500">|</span><span class="worker-topbar__user text-slate-700 truncate"><span class="font-semibold" x-text="getUserName()"></span> <span :class="isWorkerActive() ? 'text-emerald-700' : 'text-orange-700'" x-text="isWorkerActive() ? 'Seller Aktif' : workerStatus === 'suspended' ? 'Ditangguhkan' : 'Belum Aktif'"></span></span></div>
 </header><!-- DASHBOARD VIEW -->
 <div x-show="activeMenu === 'dashboard'" x-cloak
 x-transition:enter="transition ease-out duration-300 transform opacity-0 translate-y-2"
@@ -3444,11 +3665,21 @@ class="dashboard-home">
 <div class="dashboard-home__stack">
 <section class="dashboard-welcome">
 <div class="dashboard-welcome__copy">
-<p class="dashboard-kicker">CV. Shoopymail / Worker Portal</p>
+<p class="dashboard-kicker">TugasKilat / Worker Portal</p>
 <h1>Halo, <span x-text="getUserName()"></span>.</h1>
 <p class="dashboard-welcome__subtitle">Semua yang kamu butuhkan untuk bekerja, memantau akun, dan melihat hasil ada di sini.</p>
 </div>
 <span class="dashboard-welcome__meta" x-text="getFormattedDate()"></span>
+</section>
+<section x-show="!isWorkerActive()" class="border border-orange-200 bg-orange-50 p-4 text-sm text-orange-950 shadow-sm" role="status">
+<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+<div>
+<h2 class="font-bold" x-text="workerStatus === 'suspended' ? 'Akun sedang ditangguhkan' : workerStatus === 'unknown' ? 'Status akun belum dapat dimuat' : 'Verifikasi email untuk mengaktifkan akun'"></h2>
+<p class="mt-1 leading-6" x-text="workerStatus === 'suspended' ? 'Hubungi tim TugasKilat untuk mendapatkan bantuan.' : workerStatus === 'unknown' ? 'Muat ulang status akun sebelum melanjutkan.' : 'Alamat email Anda belum terverifikasi. Verifikasi email agar dapat melakukan penarikan dan mulai pekerjaan.'"></p>
+<p x-show="workerStatusError" class="mt-1 text-xs text-red-800" x-text="workerStatusError"></p>
+</div>
+<button type="button" @click="switchMenu('profil')" class="shrink-0 rounded-lg bg-[#f97316] px-4 py-2.5 font-bold text-black hover:bg-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">Buka Profil</button>
+</div>
 </section>
 <section class="dashboard-balance-grid" aria-label="Ringkasan saldo dan tarif">
 <article class="dashboard-card dashboard-balance-card dashboard-balance-card--main">
@@ -5486,39 +5717,89 @@ x-transition:enter-start="opacity-0 translate-y-2"
 x-transition:enter-end="opacity-100 translate-y-0"
 class="px-4 sm:px-6 lg:px-8 py-6">
 <div class="max-w-2xl mx-auto space-y-4 text-xs">
-<div class="bg-gradient-to-b from-[#edf4f9] to-white border border-[#b9cad8] border-l-4 border-l-[#5d829e] rounded-sm shadow-sm overflow-hidden">
-<div class="flex items-center justify-between gap-3 px-4 py-2 border-b border-[#c8d6e0] bg-[#f4f8fb]">
-<h2 class="font-bold text-[#34566f]">PROFIL PENGGUNA</h2>
-<span class="font-mono text-[10px] text-slate-500">ACCOUNT INFORMATION</span>
+<div class="overflow-hidden rounded-xl border border-zinc-800 border-l-4 border-l-orange-500 bg-gradient-to-b from-zinc-900 to-black text-white shadow-lg">
+<div class="flex items-center justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+<h2 class="font-bold text-white">PROFIL TUGASKILAT</h2>
+<span class="font-mono text-[10px] text-orange-300">ACCOUNT INFORMATION</span>
 </div>
-<p class="px-4 py-2 text-[11px] font-mono text-slate-500">Informasi akun worker yang terdaftar di ShoopyMail.</p>
+<p class="px-4 py-2 text-[11px] font-mono text-zinc-300">Informasi akun worker dan status verifikasi TugasKilat.</p>
 </div>
-<div class="bg-white border border-[#c6d3dc] rounded-sm shadow-sm overflow-hidden">
-<div class="flex flex-col sm:flex-row sm:items-center gap-4 p-5 border-b border-slate-200 bg-[#fbfcfd]">
-<div class="w-20 h-20 shrink-0 rounded-full border-4 border-white shadow-sm ring-1 ring-[#c6d3dc] flex items-center justify-center font-mono text-3xl font-bold" :style="getUserAvatarStyle()" x-text="getUserInitial()"></div>
+<div class="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 text-white shadow-lg">
+<div class="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900/70 p-5 sm:flex-row sm:items-center">
+<div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-orange-500 bg-black font-mono text-3xl font-bold text-orange-400" x-text="getUserInitial()"></div>
 <div class="min-w-0">
-<div class="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Nama Pengguna</div>
-<h3 class="text-xl font-bold text-slate-800 break-words" x-text="getUserName()"></h3>
-<div class="mt-2 inline-flex items-center gap-1.5 border border-[#c8d6e0] bg-[#f1f6fa] px-2 py-1 rounded-sm text-[10px] font-mono font-bold text-[#526f84]">
-<span class="w-1.5 h-1.5 rounded-full bg-[#7b9d80]"></span> AKUN WORKER
+<div class="mb-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">Nama Pengguna</div>
+<h3 class="break-words text-xl font-bold text-white" x-text="getUserName()"></h3>
+<div class="mt-2 inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-black px-2 py-1 font-mono text-[10px] font-bold text-orange-300">
+<span class="h-1.5 w-1.5 rounded-full" :class="isWorkerActive() ? 'bg-emerald-400' : 'bg-orange-400'"></span>
+<span x-text="isWorkerActive() ? 'SELLER AKTIF' : workerStatus === 'suspended' ? 'AKUN DITANGGUHKAN' : workerStatus === 'pending' ? 'MENUNGGU VERIFIKASI' : 'STATUS TIDAK TERSEDIA'"></span>
 </div>
 </div>
 </div>
 <div class="p-4 space-y-2">
-<div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] items-start sm:items-center gap-1 sm:gap-3 border border-slate-200 bg-white px-3 py-3 rounded-sm">
-<div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Email</div>
-<div class="text-xs text-slate-800 font-bold font-mono break-all" x-text="getUserEmail()"></div>
+<div class="grid grid-cols-1 items-start gap-1 rounded border border-zinc-800 bg-black px-3 py-3 sm:grid-cols-[150px_1fr] sm:items-center sm:gap-3">
+<div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Email</div>
+<div class="break-all font-mono text-xs font-bold text-white" x-text="getUserEmail()"></div>
 </div>
-<div class="grid grid-cols-1 sm:grid-cols-[150px_1fr] items-start sm:items-center gap-1 sm:gap-3 border border-slate-200 bg-white px-3 py-3 rounded-sm">
-<div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Nomor WhatsApp</div>
-<div class="text-xs text-slate-800 font-bold font-mono" x-text="getUserWA()"></div>
+<div class="grid grid-cols-1 items-start gap-1 rounded border border-zinc-800 bg-black px-3 py-3 sm:grid-cols-[150px_1fr] sm:items-center sm:gap-3">
+<div class="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Nomor WhatsApp</div>
+<div class="font-mono text-xs font-bold text-white" x-text="getUserWA()"></div>
 </div>
 </div>
-<div class="border-t border-slate-200 px-4 py-2 bg-[#f7f9fb] text-[10px] font-mono text-slate-500">ShoopyMail / Data Profil</div>
+<div class="space-y-4 border-t border-zinc-800 bg-zinc-900/50 p-4">
+<section x-show="workerStatus === 'pending'" class="rounded-lg border border-orange-500/40 bg-orange-950/30 p-4">
+<h4 class="font-bold text-orange-300">Verifikasi alamat email</h4>
+<p class="mt-1 leading-5 text-zinc-300">Kami akan mengirim kode ke alamat email akun. Periksa inbox, dan folder spam jika pesan belum terlihat.</p>
+<button type="button" @click="sendWorkerVerificationCode()" :disabled="workerEmailBusy || workerEmailChallengeActive" class="mt-3 rounded-lg bg-orange-500 px-4 py-2 font-bold text-black hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50" x-text="workerEmailBusy ? 'Mengirim...' : 'Kirim kode verifikasi'"></button>
+</section>
+<section x-show="workerStatus === 'unknown'" class="rounded-lg border border-red-500/40 bg-red-950/30 p-4" role="alert">
+<p class="text-red-200" x-text="workerStatusError || 'Status akun belum tersedia. Muat ulang data akun sebelum melanjutkan.'"></p>
+<button type="button" @click="reloadWorkerEmailState()" :disabled="workerEmailBusy" class="mt-3 rounded-lg border border-zinc-600 px-4 py-2 font-semibold text-white hover:bg-zinc-800">Muat ulang status</button>
+</section>
+<section x-show="workerStatus === 'suspended'" class="rounded-lg border border-red-500/40 bg-red-950/30 p-4 text-red-200">Akun ditangguhkan. Silakan hubungi tim TugasKilat untuk mendapatkan bantuan.</section>
+<section x-show="workerEmailChallengeActive && !workerEmailSyncPending" class="rounded-lg border border-zinc-700 bg-black p-4">
+<h4 class="font-bold text-white" x-text="workerEmailPurpose === 'verify' ? 'Masukkan kode verifikasi' : workerEmailStage === 'old' ? 'Konfirmasi email saat ini' : 'Verifikasi email baru'"></h4>
+<p class="mt-1 leading-5 text-zinc-300" x-text="workerEmailPurpose === 'verify' ? 'Kode dikirim ke email akun. Periksa inbox atau folder spam.' : workerEmailStage === 'old' ? 'Masukkan kode yang dikirim ke email saat ini.' : 'Masukkan kode yang dikirim ke alamat email baru.'"></p>
+<label for="worker-email-code" class="mt-3 block font-semibold text-zinc-200">Kode OTP 6 digit</label>
+<input id="worker-email-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" x-model="workerEmailCode" @input="workerEmailCode = workerEmailCode.replace(/[^0-9]/g, '').slice(0, 6)" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-center font-mono text-lg tracking-[0.3em] text-white focus:border-orange-400 focus:outline-none" placeholder="000000">
+<div class="mt-3 flex flex-wrap gap-2">
+<button type="button" @click="verifyWorkerEmailCode()" :disabled="workerEmailBusy || workerEmailCode.length !== 6" class="rounded-lg bg-orange-500 px-4 py-2 font-bold text-black hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50" x-text="workerEmailBusy ? 'Memverifikasi...' : 'Verifikasi kode'"></button>
+<button type="button" @click="resendWorkerEmailCode()" :disabled="workerEmailBusy" class="rounded-lg border border-zinc-700 px-4 py-2 font-semibold text-white hover:bg-zinc-800" x-text="workerEmailBusy ? 'Memproses...' : 'Kirim ulang'"></button>
+</div>
+</section>
+<section x-show="workerStatus === 'active' || workerStatus === 'pending'" class="rounded-lg border border-zinc-700 bg-black p-4">
+<h4 class="font-bold text-white">Ubah alamat email</h4>
+<p class="mt-1 leading-5 text-zinc-300">Perubahan email pertama dan kedua meminta kata sandi saat ini serta kode ke email baru. Perubahan berikutnya memerlukan kode ke email lama dan email baru.</p>
+<label for="worker-new-email" class="mt-3 block font-semibold text-zinc-200">Alamat email baru</label>
+<input id="worker-new-email" type="email" autocomplete="email" x-model="workerEmailNewAddress" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white focus:border-orange-400 focus:outline-none" placeholder="nama@email.com">
+<div x-show="workerEmailChangeCount < 2">
+<label for="worker-email-password" class="mt-3 block font-semibold text-zinc-200">Kata sandi saat ini</label>
+<input id="worker-email-password" type="password" autocomplete="current-password" x-model="workerEmailPassword" class="mt-1 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-2 text-white focus:border-orange-400 focus:outline-none" placeholder="Kata sandi akun">
+</div>
+<button type="button" @click="beginWorkerEmailChange()" :disabled="workerEmailBusy || !workerEmailNewAddress.trim() || (workerEmailChangeCount < 2 && !workerEmailPassword)" class="mt-3 rounded-lg bg-orange-500 px-4 py-2 font-bold text-black hover:bg-orange-400 disabled:cursor-not-allowed disabled:opacity-50" x-text="workerEmailBusy ? 'Memproses...' : 'Lanjutkan perubahan email'"></button>
+</section>
+<div x-show="workerEmailNotice" class="rounded-lg border px-3 py-2 text-xs" :class="workerEmailNoticeType === 'success' ? 'border-emerald-700 bg-emerald-950/40 text-emerald-200' : 'border-red-700 bg-red-950/40 text-red-200'" role="status" x-text="workerEmailNotice"></div>
+<section x-show="workerEmailSyncPending" class="rounded-lg border border-amber-500/40 bg-amber-950/30 p-4">
+<p class="text-amber-100">Email login telah diperbarui, tetapi sinkronisasi profil belum selesai.</p>
+<button type="button" @click="syncWorkerEmailChange()" :disabled="workerEmailBusy" class="mt-3 rounded-lg bg-orange-500 px-4 py-2 font-bold text-black hover:bg-orange-400 disabled:opacity-50">Coba sinkronkan kembali</button>
+</section>
+</div>
+<div class="border-t border-zinc-800 px-4 py-2 font-mono text-[10px] text-zinc-400">TugasKilat / Data Profil</div>
 </div>
 </div>
 </div>
 </main>
+<div x-show="showWorkerVerificationGate" x-cloak class="fixed inset-0 z-[10002] flex items-center justify-center bg-black/70 p-4" @keydown.escape.window="showWorkerVerificationGate = false">
+<section role="dialog" aria-modal="true" aria-labelledby="worker-verification-gate-title" class="w-full max-w-md rounded-2xl border border-zinc-700 bg-zinc-950 p-6 text-white shadow-2xl">
+<div class="mb-4 text-xl font-extrabold tracking-tight"><span class="text-white">Tugas</span><span class="text-orange-400">Kilat</span></div>
+<h2 id="worker-verification-gate-title" class="text-lg font-bold" x-text="workerStatus === 'suspended' ? 'Akun sedang ditangguhkan' : workerStatus === 'unknown' ? 'Status akun belum tersedia' : 'Verifikasi email diperlukan'"></h2>
+<p class="mt-2 text-sm leading-6 text-zinc-300" x-text="workerStatus === 'suspended' ? 'Akun ini tidak dapat ' + workerVerificationGateAction + '. Hubungi tim TugasKilat untuk bantuan.' : workerStatus === 'unknown' ? workerStatusError || 'Muat ulang status akun sebelum melanjutkan.' : 'Verifikasi alamat email terlebih dahulu untuk ' + workerVerificationGateAction + '. Buka Profil untuk mengirim kode OTP ke email Anda.'"></p>
+<div class="mt-5 flex gap-3">
+<button type="button" @click="showWorkerVerificationGate = false; switchMenu('profil')" class="flex-1 rounded-lg bg-orange-500 px-4 py-3 font-bold text-black hover:bg-orange-400">Buka Profil</button>
+<button type="button" @click="showWorkerVerificationGate = false" class="rounded-lg border border-zinc-700 px-4 py-3 font-semibold text-zinc-200 hover:bg-zinc-900">Tutup</button>
+</div>
+</section>
+</div>
 <div x-show="withdrawOtpModal" x-cloak class="fixed inset-0 z-[10001] flex items-center justify-center p-4" style="background:rgba(0,0,0,.72)">
  <section role="dialog" aria-modal="true" aria-labelledby="withdraw-otp-title" class="w-full max-w-md rounded-2xl border border-white/10 bg-[#111111] p-6 text-white shadow-2xl sm:p-7">
   <div class="mb-6 text-xl font-extrabold tracking-tight" aria-label="TugasKilat"><span class="text-white">Tugas</span><span class="text-orange-400">Kilat</span></div>
