@@ -5519,30 +5519,35 @@ class="px-4 sm:px-6 lg:px-8 py-6">
 </div>
 </div>
 </main>
-<div x-show="withdrawOtpModal" x-cloak class="fixed inset-0 z-[10001] flex items-center justify-center p-4" style="background:rgba(31,35,31,.34);backdrop-filter:blur(6px)">
- <section role="dialog" aria-modal="true" aria-labelledby="withdraw-otp-title" class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
-  <h2 id="withdraw-otp-title" class="text-lg font-bold text-slate-900">Verifikasi Withdraw</h2>
-  <p class="mt-2 text-sm text-slate-600">Kode 6 digit dikirim ke email terdaftar. Masa berlaku 5 menit. Jangan bagikan kode kepada siapapun.</p>
+<div x-show="withdrawOtpModal" x-cloak class="fixed inset-0 z-[10001] flex items-center justify-center p-4" style="background:rgba(0,0,0,.72)">
+ <section role="dialog" aria-modal="true" aria-labelledby="withdraw-otp-title" class="w-full max-w-md rounded-2xl border border-white/10 bg-[#111111] p-6 text-white shadow-2xl sm:p-7">
+  <div class="mb-6 text-xl font-extrabold tracking-tight" aria-label="TugasKilat"><span class="text-white">Tugas</span><span class="text-orange-400">Kilat</span></div>
+  <h2 id="withdraw-otp-title" class="text-xl font-bold tracking-tight text-white">Verifikasi penarikan</h2>
+  <p id="withdraw-otp-help" class="mt-2 text-sm leading-6 text-zinc-300">Kode verifikasi 6 digit telah dikirim ke email terdaftar. Silakan periksa kotak masuk. Jika belum ada, periksa folder spam. Kode berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.</p>
+  <label for="withdraw-otp-code" class="mt-5 block text-sm font-semibold text-zinc-200">Kode OTP</label>
   <input
+   id="withdraw-otp-code"
    type="text"
    inputmode="numeric"
    autocomplete="one-time-code"
    maxlength="6"
    x-model="withdrawOtpCode"
    @input="withdrawOtpCode = withdrawOtpCode.replace(/[^0-9]/g,'').slice(0,6)"
-   class="mt-4 w-full rounded-lg border border-slate-300 px-4 py-3 text-center text-2xl font-bold tracking-[0.35em]"
+   aria-describedby="withdraw-otp-help withdraw-otp-error"
+   :aria-invalid="withdrawOtpError ? 'true' : 'false'"
+   class="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 px-4 py-3 text-center text-2xl font-bold tracking-[0.35em] text-white placeholder:text-zinc-600 focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/40"
    placeholder="••••••"
   >
-  <p x-show="withdrawOtpError" x-text="withdrawOtpError" class="mt-3 text-sm font-medium text-red-700"></p>
+  <p id="withdraw-otp-error" x-show="withdrawOtpError" x-text="withdrawOtpError" role="alert" class="mt-3 text-sm font-medium text-red-400"></p>
   <button type="button" @click="verifyWithdrawOtp()" :disabled="withdrawOtpVerifying || withdrawOtpCode.length !== 6"
-   class="mt-4 w-full rounded-lg bg-[#252a25] px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
-   x-text="withdrawOtpVerifying ? 'Memverifikasi...' : 'Konfirmasi Withdraw'">
+   class="mt-5 w-full rounded-lg bg-[#f97316] px-4 py-3 font-bold text-[#17100a] transition-colors hover:bg-orange-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#111111] disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+   x-text="withdrawOtpVerifying ? 'Memverifikasi...' : 'Konfirmasi penarikan'">
   </button>
   <button type="button" @click="resendWithdrawOtp()" :disabled="withdrawOtpSending"
-   class="mt-2 w-full rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50"
-   x-text="withdrawOtpSending ? 'Mengirim...' : 'Kirim ulang OTP'">
+   class="mt-3 w-full rounded-lg border border-zinc-700 px-4 py-2.5 text-sm font-semibold text-zinc-200 transition-colors hover:border-zinc-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 disabled:cursor-not-allowed disabled:opacity-50"
+   x-text="withdrawOtpSending ? 'Mengirim...' : 'Kirim ulang kode'">
   </button>
-  <button type="button" @click="closeWithdrawOtp()" class="mt-3 w-full text-xs font-bold text-slate-500">Nanti saja</button>
+  <button type="button" @click="closeWithdrawOtp()" class="mt-4 w-full rounded-lg py-2 text-sm font-semibold text-zinc-400 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400">Nanti saja</button>
  </section>
 </div>
 <div id="withdraw-guard-overlay" aria-hidden="true" class="withdraw-guard-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden p-4">
