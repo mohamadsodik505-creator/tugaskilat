@@ -197,8 +197,23 @@ async function serviceRpc(rpcName, body) {
   );
   const text = await response.text();
   if (!response.ok) {
-    throw new HttpError(response.status === 429 ? 429 : 400,
-      text.includes('Tunggu sebelum') ? 'Tunggu sebelum meminta OTP ulang.' : 'Permintaan OTP tidak dapat diproses.');
+    let rpcMessage = '';
+    try {
+      const rpcError = JSON.parse(text);
+      rpcMessage = String(rpcError.message || rpcError.error || '');
+    } catch {
+      rpcMessage = text;
+    }
+    console.error('[OTP WITHDRAW] Supabase RPC failed:', {
+      rpc: rpcName,
+      status: response.status,
+      message: rpcMessage
+    });
+    if (text.includes('Tunggu sebelum')) {
+      throw new HttpError(429, 'Tunggu sebelum meminta OTP ulang.');
+    }
+    throw new HttpError(response.status === 404 ? 503 : 400,
+      'Permintaan OTP tidak dapat diproses.');
   }
   return JSON.parse(text);
 }

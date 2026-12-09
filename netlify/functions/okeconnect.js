@@ -235,6 +235,7 @@ async function triggerQueueWorker() {
 
 async function reapExpiredWithdrawals() {
   requireEnvironment();
+  await serviceRequest('/rest/v1/rpc/expire_withdrawal_otps', 'POST', {});
   return serviceRequest('/rest/v1/rpc/reap_worker_ewallet_withdrawals', 'POST', {});
 }
 
