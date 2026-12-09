@@ -5149,6 +5149,7 @@ Belum ada downline. Bagikan link referral kamu!
 </div>
 <div class="flex-shrink-0">
 <span x-show="rw.worker_display_status === 'pending'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 text-gray-700 border border-black/[0.08]">Pending</span>
+<span x-show="rw.worker_display_status === 'awaiting_otp'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Menunggu OTP</span>
 <span x-show="rw.worker_display_status === 'approved' || rw.worker_display_status === 'success'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.06] text-gray-800 border border-black/[0.08]">SUKSES</span>
 <span x-show="rw.worker_display_status === 'processing'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.04] text-gray-700 border border-black/[0.07]">Diproses / cek status</span>
 <span x-show="rw.worker_display_status === 'rejected' || rw.worker_display_status === 'failed'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.025] text-gray-600 border border-black/[0.06]">Ditolak</span>
