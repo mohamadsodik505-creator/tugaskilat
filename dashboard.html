@@ -2287,8 +2287,6 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
 async processWithdraw(source = 'saldo') {
 const isRef = source === 'referral';
 if (isRef ? this.refIsSubmitting : this.isSubmittingWithdraw) return;
-if (isRef) this.refIsSubmitting = true;
-else this.isSubmittingWithdraw = true;
 const walletKey = isRef ? this.refSelectedWallet : this.selectedEwallet;
 const nominal = isRef ? this.refSelectedNominal : this.selectedNominal;
 const code = isRef ? this.refSelectedProductCode : this.selectedProductCode;
@@ -2327,8 +2325,10 @@ alert('Permintaan sedang diproses. Tunggu sebentar.');
 return;
 }
 
+if (isRef) this.refIsSubmitting = true;
+else this.isSubmittingWithdraw = true;
+
  try {
-  await this.startWithdrawGuard();
 const { data: rpcData, error: rpcError } = await supabase.rpc('create_worker_withdrawal', {
  p_type: isRef ? 'referral' : 'ewallet',
  p_amount: nominal,
