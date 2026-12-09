@@ -25,14 +25,23 @@ exports.handler = async (event) => {
     }
 
     if (action === 'send') {
-      const challenge = await issueOtp(withdrawId);
-      if (challenge.worker_id !== user.id) {
-        throw new HttpError(403, 'Transaksi bukan milik akun login.');
+      let challenge;
+      try {
+        challenge = await issueOtp(withdrawId);
+        if (challenge.worker_id !== user.id) {
+          throw new HttpError(403, 'Transaksi bukan milik akun login.');
+        }
+        if (challenge.email !== user.email) {
+          throw new HttpError(403, 'Email OTP tidak cocok dengan akun login.');
+        }
+        await sendOtpEmail(challenge);
+      } catch (error) {
+        await cancelOtp(withdrawId, error.message || 'Kode OTP gagal dibuat atau dikirim.');
+        throw new HttpError(
+          Number.isInteger(error.statusCode) ? error.statusCode : 502,
+          'Kode OTP gagal dikirim. Withdraw dibatalkan dan saldo dikembalikan.'
+        );
       }
-      if (challenge.email !== user.email) {
-        throw new HttpError(403, 'Email OTP tidak cocok dengan akun login.');
-      }
-      await sendOtpEmail(challenge);
       return json(200, {
         success: true,
         expires_in: 300,
@@ -138,6 +147,17 @@ async function authenticateUser(accessToken) {
 
 async function issueOtp(withdrawId) {
   return serviceRpc('issue_withdrawal_otp', { p_withdraw_id: withdrawId });
+}
+
+async function cancelOtp(withdrawId, reason) {
+  try {
+    await serviceRpc('cancel_withdrawal_otp', {
+      p_withdraw_id: withdrawId,
+      p_reason: reason
+    });
+  } catch (error) {
+    console.error('[OTP WITHDRAW] Cancellation failed:', error.message);
+  }
 }
 
 async function getWithdrawalOwner(withdrawId) {
