@@ -1,5 +1,6 @@
 const crypto = require('node:crypto');
 const nodemailer = require('nodemailer');
+const { renderOtpEmail } = require('./otp-email-template');
 
 exports.handler = async event => {
   try {
@@ -370,12 +371,19 @@ async function sendEmail(email, code, subject) {
     }
   });
   const safeSubject = subject.replace(/[<>&"]/g, '');
+  const message = renderOtpEmail({
+    preheader: `Kode OTP untuk ${safeSubject.toLowerCase()}.`,
+    title: safeSubject,
+    intro: 'Masukkan kode sekali pakai ini di dashboard untuk melanjutkan verifikasi akun atau perubahan alamat email.',
+    code,
+    footerNote: 'Jika Anda tidak meminta kode ini, abaikan email ini. Jangan bagikan kode OTP kepada siapa pun; tim TugasKilat tidak akan meminta kode Anda melalui chat atau telepon.'
+  });
   await transporter.sendMail({
     from: process.env.MAIL_FROM || `TugasKilat <${process.env.SMTP_USER}>`,
     to: email,
     subject: `TugasKilat - ${safeSubject}`,
-    text: `Kode verifikasi Anda: ${code}\nBerlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.`,
-    html: `<div style="font-family:Arial,sans-serif;background:#111;color:#f5f5f5;padding:24px"><strong style="font-size:20px">Tugas<span style="color:#f97316">Kilat</span></strong><p>${escapeHtml(safeSubject)}</p><p style="font-size:28px;font-weight:bold;letter-spacing:8px">${escapeHtml(code)}</p><p>Kode berlaku selama 5 menit. Jangan bagikan kode ini kepada siapa pun.</p></div>`
+    text: message.text,
+    html: message.html
   });
 }
 
@@ -406,16 +414,6 @@ function normalizeEmail(value) {
 
 function isValidEmail(email) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, character => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[character]);
 }
 
 function parseBody(body) {

@@ -1,4 +1,5 @@
 const nodemailer = require('nodemailer');
+const { renderOtpEmail } = require('./otp-email-template');
 
 exports.handler = async (event) => {
   try {
@@ -25,6 +26,8 @@ exports.handler = async (event) => {
     }
 
     if (action === 'send') {
+      const withdrawal = await getWithdrawalDetails(withdrawId, user.id);
+      const emailDetails = buildWithdrawalEmailDetails(withdrawal);
       let challenge;
       try {
         challenge = await issueOtp(withdrawId);
@@ -34,7 +37,7 @@ exports.handler = async (event) => {
         if (challenge.email !== user.email) {
           throw new HttpError(403, 'Email OTP tidak cocok dengan akun login.');
         }
-        await sendOtpEmail(challenge);
+        await sendOtpEmail(challenge, emailDetails);
       } catch (error) {
         await cancelOtp(withdrawId, error.message || 'Kode OTP gagal dibuat atau dikirim.');
         throw new HttpError(
@@ -180,6 +183,31 @@ async function getWithdrawalOwner(withdrawId) {
   return Array.isArray(rows) && rows[0] ? rows[0].worker_id : null;
 }
 
+async function getWithdrawalDetails(withdrawId, workerId) {
+  const query = new URLSearchParams({
+    select: 'id,worker_id,amount,fee,method,account_number,wallet_type,customer_number,created_at',
+    id: `eq.${withdrawId}`,
+    worker_id: `eq.${workerId}`
+  });
+  const response = await fetch(
+    `${process.env.SUPABASE_URL.replace(/\/$/, '')}/rest/v1/withdraw_requests?${query}`,
+    {
+      headers: {
+        apikey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`
+      }
+    }
+  );
+  if (!response.ok) {
+    throw new HttpError(502, 'Detail transaksi withdraw tidak dapat diperiksa.');
+  }
+  const rows = await response.json();
+  if (!Array.isArray(rows) || rows.length !== 1) {
+    throw new HttpError(404, 'Permintaan withdraw tidak ditemukan.');
+  }
+  return rows[0];
+}
+
 async function verifyOtp(withdrawId, code) {
   return serviceRpc('verify_withdrawal_otp', {
     p_withdraw_id: withdrawId,
@@ -223,7 +251,7 @@ async function serviceRpc(rpcName, body) {
   return JSON.parse(text);
 }
 
-async function sendOtpEmail(challenge) {
+async function sendOtpEmail(challenge, emailDetails) {
   const transporter = nodemailer.createTransport({
     host: process.env.SMTP_HOST,
     port: Number(process.env.SMTP_PORT),
@@ -234,18 +262,66 @@ async function sendOtpEmail(challenge) {
     }
   });
 
+  const message = renderOtpEmail({
+    preheader: 'Kode OTP untuk konfirmasi penarikan saldo TugasKilat.',
+    title: 'Konfirmasi penarikan dana',
+    intro: 'Gunakan kode berikut untuk mengonfirmasi permintaan penarikan saldo Anda. Pastikan detail transaksi di bawah sesuai.',
+    code: challenge.code,
+    details: emailDetails,
+    footerNote: 'Jika Anda tidak mengajukan penarikan ini, jangan masukkan atau bagikan kode tersebut. Tim TugasKilat tidak akan meminta OTP melalui chat atau telepon.'
+  });
+
   await transporter.sendMail({
     from: process.env.MAIL_FROM ||
-      `Tugas Kilat Security <${process.env.SMTP_USER}>`,
+      `TugasKilat Security <${process.env.SMTP_USER}>`,
     to: challenge.email,
-    subject: 'Tugas Kilat - Kode Verifikasi Withdraw',
-    text: `Kode verifikasi withdraw Anda: ${challenge.code}\nKode berlaku 5 menit.\nJangan bagikan kode ini kepada siapapun.`,
-    html: `
-      <p><strong>Tugas Kilat - Kode Verifikasi Withdraw</strong></p>
-      <p>Kode Anda: <strong style="font-size:22px">${challenge.code}</strong></p>
-      <p>Kode berlaku 5 menit. Jangan bagikan kode ini kepada siapapun.</p>
-    `
+    subject: 'TugasKilat - Konfirmasi penarikan saldo',
+    text: message.text,
+    html: message.html
   });
+}
+
+function buildWithdrawalEmailDetails(withdrawal) {
+  const amount = Number(withdrawal.amount);
+  const fee = Number(withdrawal.fee || 0);
+  const destination = String(withdrawal.customer_number || withdrawal.account_number || '')
+    .replace(/\D/g, '');
+  const requestedAt = new Date(withdrawal.created_at);
+  const wallet = String(withdrawal.wallet_type || withdrawal.method || '').trim();
+  if (!destination || Number.isNaN(requestedAt.getTime())) {
+    throw new HttpError(502, 'Detail transaksi withdraw tidak valid.');
+  }
+  if (!wallet) {
+    throw new HttpError(502, 'Jenis e-wallet withdraw tidak tersedia.');
+  }
+
+  return [
+    { label: 'Nominal penarikan', value: formatRupiah(amount) },
+    { label: 'Biaya admin', value: formatRupiah(fee) },
+    { label: 'Total saldo terpotong', value: formatRupiah(amount + fee) },
+    { label: 'E-wallet tujuan', value: wallet },
+    { label: 'Nomor tujuan', value: `•••• ${destination.slice(-4)}` },
+    {
+      label: 'Tanggal permintaan',
+      value: `${new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'long',
+        timeStyle: 'short',
+        timeZone: 'Asia/Jakarta'
+      }).format(requestedAt)} WIB`
+    }
+  ];
+}
+
+function formatRupiah(value) {
+  const amount = Number(value);
+  if (!Number.isSafeInteger(amount) || amount < 0) {
+    throw new HttpError(502, 'Nominal transaksi withdraw tidak valid.');
+  }
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    maximumFractionDigits: 0
+  }).format(amount);
 }
 
 async function triggerQueueWorker() {
