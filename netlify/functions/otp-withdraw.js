@@ -28,9 +28,8 @@ exports.handler = async (event) => {
     if (action === 'send') {
       const withdrawal = await getWithdrawalDetails(withdrawId, user.id);
       const emailDetails = buildWithdrawalEmailDetails(withdrawal);
-      let challenge;
+      const challenge = await issueOtp(withdrawId);
       try {
-        challenge = await issueOtp(withdrawId);
         if (challenge.worker_id !== user.id) {
           throw new HttpError(403, 'Transaksi bukan milik akun login.');
         }
@@ -39,10 +38,15 @@ exports.handler = async (event) => {
         }
         await sendOtpEmail(challenge, emailDetails);
       } catch (error) {
-        await cancelOtp(withdrawId, error.message || 'Kode OTP gagal dibuat atau dikirim.');
+        const cancelled = await cancelOtp(
+          withdrawId,
+          error.message || 'Kode OTP gagal dibuat atau dikirim.'
+        );
         throw new HttpError(
-          Number.isInteger(error.statusCode) ? error.statusCode : 502,
-          'Kode OTP gagal dikirim. Withdraw dibatalkan dan saldo dikembalikan.'
+          cancelled && Number.isInteger(error.statusCode) ? error.statusCode : 502,
+          cancelled
+            ? 'Kode OTP gagal dikirim. Withdraw dibatalkan dan saldo dikembalikan.'
+            : 'Kode OTP gagal diproses. Status withdraw belum dapat dipastikan; periksa riwayat transaksi.'
         );
       }
       return json(200, {
@@ -62,6 +66,14 @@ exports.handler = async (event) => {
       }
       const result = await verifyOtp(withdrawId, String(code));
       if (!result.success) {
+        if (result.expired) {
+          return json(200, {
+            success: false,
+            failed: true,
+            expired: true,
+            message: 'Kode OTP sudah kedaluwarsa. Withdraw dibatalkan dan saldo dikembalikan.'
+          });
+        }
         if (result.failed) {
           return json(200, {
             success: false,
@@ -76,12 +88,16 @@ exports.handler = async (event) => {
         });
       }
 
-      await triggerQueueWorker();
+      try {
+        await triggerQueueWorker();
+      } catch (error) {
+        console.error('[OTP WITHDRAW] Queue trigger failed after OTP verification:', error.message);
+      }
       return json(200, {
         success: true,
         verified: true,
         withdraw_id: withdrawId,
-        message: 'OTP berhasil. Withdraw masuk antrean pemrosesan.'
+        message: 'OTP berhasil. Withdraw tersimpan di antrean dan akan diproses otomatis.'
       });
     }
 
@@ -159,12 +175,14 @@ async function issueOtp(withdrawId) {
 
 async function cancelOtp(withdrawId, reason) {
   try {
-    await serviceRpc('cancel_withdrawal_otp', {
+    const result = await serviceRpc('cancel_withdrawal_otp', {
       p_withdraw_id: withdrawId,
       p_reason: reason
     });
+    return result.cancelled === true;
   } catch (error) {
     console.error('[OTP WITHDRAW] Cancellation failed:', error.message);
+    return false;
   }
 }
 
