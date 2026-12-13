@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TugasKilat - Worker Dashboard</title>
-<meta name="description" content="Dashboard worker TugasKilat.">
+<meta name="description" content="Program referral TugasKilat: dapatkan bonus Rp200 untuk setiap akun sukses dari teman yang kamu undang.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -324,10 +324,10 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
   .thread-toolbar, .thread-actionbar { display: none !important; }
 }
 .withdraw-shell { color:#292b27; font-family:"DM Sans",Arial,sans-serif; }
-.referral-page { font-family:"DM Sans",Arial,sans-serif; }
+.referral-page { color:#f5f2ef; font-family:"DM Sans",Arial,sans-serif; }
 .referral-page h2,.referral-page h3 { font-family:"Manrope","DM Sans",Arial,sans-serif; }
-.referral-page .referral-card { transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease; }
-.referral-page .referral-card:hover { transform:translateY(-3px); border-color:rgba(36,37,33,.16); box-shadow:0 18px 42px rgba(27,29,25,.1),inset 0 1px #fff; }
+.referral-page .referral-card { border-color:#39332e; background:linear-gradient(145deg,#25221f,#1b1917); box-shadow:0 12px 30px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035); transition:transform .24s ease,box-shadow .24s ease,border-color .24s ease; }
+.referral-page .referral-card:hover { transform:translateY(-3px); border-color:rgba(249,115,22,.48); box-shadow:0 18px 42px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.05); }
 .referral-page .referral-action { transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease; }
 .referral-page .referral-action:hover { transform:translateY(-2px); box-shadow:0 10px 22px rgba(25,27,23,.16); }
 .referral-page .referral-action:active { transform:translateY(0) scale(.98); }
@@ -336,6 +336,26 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
 .referral-page .referral-stat-value { font-family:"Manrope","DM Sans",Arial,sans-serif; font-weight:700; letter-spacing:-.04em; }
 .referral-page .referral-row { transition:background-color .2s ease,transform .2s ease; }
 .referral-page .referral-row:hover { transform:translateX(2px); }
+.referral-page .text-gray-900 { color:#f5f2ef; }
+.referral-page .text-gray-800 { color:#e7dfd7; }
+.referral-page .text-gray-700 { color:#d5ccc3; }
+.referral-page .text-gray-600,.referral-page .text-gray-500 { color:#b7ada3; }
+.referral-page .text-gray-400 { color:#92877d; }
+.referral-page [class~="bg-white/55"],.referral-page [class~="bg-white/35"],.referral-page [class~="bg-white/25"],.referral-page [class~="bg-white/70"] { background-color:#211f1c; }
+.referral-page [class~="bg-black/[0.025]"],.referral-page [class~="bg-black/[0.04]"],.referral-page [class~="bg-black/[0.045]"] { background-color:#2a2723; }
+.referral-page [class~="bg-orange-50"] { background-color:#2b1d13; }
+.referral-page [class~="bg-emerald-50"] { background-color:#14271d; }
+.referral-page [class~="bg-amber-50"],.referral-page [class~="bg-amber-100"] { background-color:#2d2417; }
+.referral-page [class~="bg-rose-50"] { background-color:#301b1b; }
+.referral-page [class~="border-white/90"],.referral-page [class~="border-white/80"],.referral-page [class~="border-black/[0.08]"],.referral-page [class~="border-black/[0.07]"],.referral-page [class~="border-black/[0.06]"],.referral-page [class~="border-black/[0.05]"] { border-color:#39332e; }
+.referral-page [class~="border-emerald-200"] { border-color:#28623f; }
+.referral-page [class~="border-amber-200"] { border-color:#69502a; }
+.referral-page [class~="border-rose-200"] { border-color:#6b3636; }
+.referral-page [class~="text-orange-700"] { color:#fdba74; }
+.referral-page [class~="text-emerald-700"],.referral-page [class~="text-emerald-800"] { color:#86efac; }
+.referral-page [class~="text-amber-800"] { color:#fcd34d; }
+.referral-page [class~="text-rose-800"] { color:#fda4af; }
+.referral-page [class~="hover:bg-white/45"]:hover { background-color:#2b2723; }
 @media (prefers-reduced-motion:reduce) {
   .referral-page .referral-card,.referral-page .referral-action,.referral-page .referral-row { transition:none; }
 }
@@ -401,39 +421,59 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
 .receipt-trigger { position:relative; display:inline-block; }
 .receipt-trigger summary { list-style:none; }
 .receipt-trigger summary::-webkit-details-marker { display:none; }
-.receipt-open,.receipt-button { display:inline-flex; min-height:36px; align-items:center; justify-content:center; gap:7px; border:1px solid rgba(43,45,40,.12); border-radius:11px!important; padding:0 12px; background:rgba(255,255,255,.88); color:#343630; font:700 11px "DM Sans",Arial,sans-serif; cursor:pointer; box-shadow:0 4px 12px rgba(32,34,29,.06),inset 0 1px rgba(255,255,255,.95); transition:transform .2s ease,box-shadow .2s ease,background .2s ease; }
-.receipt-open:hover,.receipt-button:hover { transform:translateY(-1px); background:#fff; box-shadow:0 8px 18px rgba(32,34,29,.11); }
-.receipt-dialog { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; width:100vw; max-width:none; max-height:100vh; overflow:auto; margin:auto; padding:16px; border:0; background:rgba(25,27,23,.42); box-shadow:none; -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); animation:withdraw-receipt-in .2s ease both; }
-.receipt-paper { width:min(560px,100%); max-height:calc(100vh - 32px); overflow:auto; margin:auto; border:1px solid rgba(255,255,255,.9); border-radius:24px; padding:clamp(18px,5vw,30px); background:linear-gradient(145deg,#fff,#f8f9f6); box-shadow:0 28px 80px rgba(12,14,11,.24),inset 0 1px #fff; color:#292b27; }
-.receipt-paper > div:first-child { border-color:rgba(41,43,39,.2)!important; }
-.receipt-paper > div:first-child img[alt*="seal"] { display:none!important; }
-.receipt-paper > div:first-child::before { display:grid; width:44px; height:44px; place-items:center; margin:0 auto 9px; border:1px solid rgba(41,43,39,.24); border-radius:50%; color:#363832; content:"SM"; font:700 13px "Manrope","DM Sans",Arial,sans-serif; letter-spacing:.04em; box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 4px rgba(41,43,39,.14); }
-.receipt-paper > div:first-child h2 { color:#292b27; font:700 13px/1.4 "Manrope","DM Sans",Arial,sans-serif; letter-spacing:.01em; }
-.receipt-paper > div:first-child .font-bold { color:#292b27!important; }
-.receipt-lines { margin-top:18px; overflow:hidden; border:1px solid rgba(39,41,36,.1); border-radius:15px; background:rgba(255,255,255,.78); }
-.receipt-lines div { display:flex; justify-content:space-between; gap:12px; padding:10px 12px; border-bottom:1px solid rgba(39,41,36,.07); font-size:11px; }
+.receipt-open,.receipt-button { display:inline-flex; min-height:36px; align-items:center; justify-content:center; gap:7px; border:1px solid #39332e; border-radius:11px!important; padding:0 12px; background:#211f1c; color:#f5f1eb; font:700 11px "DM Sans",Arial,sans-serif; cursor:pointer; box-shadow:none; transition:transform .2s ease,box-shadow .2s ease,background .2s ease; }
+.receipt-open { border-color:rgba(249,115,22,.45); background:#f97316; color:#171411; }
+.receipt-open:hover { transform:translateY(-1px); background:#ea580c; box-shadow:0 8px 18px rgba(249,115,22,.2); }
+.receipt-button:hover { transform:translateY(-1px); background:#2a2723; box-shadow:0 6px 16px rgba(0,0,0,.2); }
+.receipt-button--primary { border-color:#f97316; background:#f97316; color:#171411; }
+.receipt-button--primary:hover { background:#ea580c; }
+.receipt-dialog { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; width:100vw; max-width:none; max-height:100vh; overflow:auto; margin:auto; padding:16px; border:0; background:rgba(16,15,13,.72); box-shadow:none; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); animation:withdraw-receipt-in .2s ease both; }
+.receipt-paper { width:min(560px,100%); max-height:calc(100vh - 32px); overflow:auto; margin:auto; border:1px solid rgba(249,115,22,.22); border-radius:20px; padding:clamp(18px,5vw,30px); background:#151412; box-shadow:0 28px 80px rgba(12,14,11,.42); color:#f5f1eb; }
+.receipt-paper > div:first-child { border-color:rgba(249,115,22,.4)!important; }
+.receipt-paper > div:first-child img { display:block; width:148px; max-width:70%; height:auto; max-height:38px; margin:0 auto 12px; object-fit:contain; }
+.receipt-paper > div:first-child h2 { color:#f5f1eb; font:700 19px/1.25 "Manrope","DM Sans",Arial,sans-serif; letter-spacing:-.025em; }
+.receipt-brand-header { border:0!important; border-radius:13px; padding:16px 12px!important; background:#121110; }
+.receipt-brand-header img { margin-bottom:7px!important; }
+.receipt-brand-header p { color:#ffb36b!important; }
+.receipt-brand-header h2 { color:#f5f1eb!important; }
+.receipt-featured-amount { margin-top:14px; border:1px solid rgba(249,115,22,.3); border-radius:14px; padding:12px 14px; background:#211f1c; text-align:center; }
+.receipt-featured-amount span { display:block; color:#c9a98b; font-size:10px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
+.receipt-featured-amount strong { display:block; margin-top:4px; color:#ff9b45; font:700 24px/1.2 "Manrope","DM Sans",Arial,sans-serif; }
+.receipt-lines { margin-top:12px; overflow:hidden; border:1px solid #39332e; border-radius:14px; background:#181715; }
+.receipt-lines div { display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border-bottom:1px solid rgba(255,255,255,.07); font-size:11px; }
 .receipt-lines div:last-child { border-bottom:0; }
-.receipt-lines span { color:#777972; }
-.receipt-lines strong { text-align:right; overflow-wrap:anywhere; }
+.receipt-lines span { color:#a59b90; }
+.receipt-lines strong { color:#f5f1eb; text-align:right; overflow-wrap:anywhere; }
+.receipt-total-row { background:rgba(249,115,22,.1); }
+.receipt-total-row span,.receipt-total-row strong { color:#ffb36b; font-weight:700; }
+.receipt-footnote { color:#a59b90!important; }
 .receipt-status { margin-top:16px; border:1px solid #a9b89c; border-radius:12px; padding:11px; text-align:center; color:#48613f; background:#edf3e8; font:bold 11px "DM Mono",Consolas,monospace; }
-.receipt-status-success { border-color:#2e7d32!important; color:#2e7d32!important; background:#f0fdf4!important; }
-.receipt-status-processing { border-color:#2563eb!important; color:#1d4ed8!important; background:#eff6ff!important; }
-.receipt-status-pending { border-color:#ca8a04!important; color:#854d0e!important; background:#fefce8!important; }
-.receipt-status-failed { border-color:#b91c1c!important; color:#991b1b!important; background:#fef2f2!important; }
+.receipt-status-success { border-color:#22c55e!important; color:#86efac!important; background:rgba(22,163,74,.18)!important; box-shadow:0 0 18px rgba(34,197,94,.15); }
+.receipt-status-processing { border-color:#38bdf8!important; color:#7dd3fc!important; background:rgba(2,132,199,.2)!important; box-shadow:0 0 18px rgba(56,189,248,.15); }
+.receipt-status-pending { border-color:#facc15!important; color:#fde047!important; background:rgba(202,138,4,.2)!important; box-shadow:0 0 18px rgba(250,204,21,.14); }
+.receipt-status-failed { border-color:#fb7185!important; color:#fda4af!important; background:rgba(225,29,72,.2)!important; box-shadow:0 0 18px rgba(251,113,133,.16); }
 @keyframes withdraw-receipt-in { from { opacity:0; transform:translateY(8px) scale(.99); } to { opacity:1; transform:translateY(0) scale(1); } }
-.withdraw-history-shell { color:#292b27; }
-.withdraw-history-shell__eyebrow { color:#85877f; font:600 10px/1.5 "DM Mono",Consolas,monospace; letter-spacing:.14em; }
-.withdraw-history-shell h2 { color:#22241f!important; font:700 clamp(23px,4vw,30px)/1.15 "Manrope","DM Sans",Arial,sans-serif!important; letter-spacing:-.045em; }
-.withdraw-history-shell__tag { border:1px solid rgba(41,43,39,.1)!important; border-radius:999px; padding:7px 10px!important; background:rgba(255,255,255,.7)!important; color:#666961!important; }
-.withdraw-history-empty { border:1px dashed rgba(41,43,39,.18)!important; border-radius:22px; background:rgba(255,255,255,.7)!important; font-family:"DM Sans",Arial,sans-serif!important; }
-.withdraw-history-table-wrap { overflow:hidden; border:1px solid rgba(255,255,255,.9)!important; border-radius:20px!important; background:rgba(255,255,255,.8)!important; box-shadow:0 14px 36px rgba(32,34,29,.07)!important; }
-.withdraw-history-table { min-width:920px; border-collapse:separate!important; border-spacing:0; color:#353731!important; font:11px "DM Sans",Arial,sans-serif!important; }
-.withdraw-history-table thead { background:#f4f5f1; color:#777972; }
-.withdraw-history-table th { border-color:rgba(39,41,36,.08)!important; padding:12px!important; font-size:9px; letter-spacing:.08em; }
-.withdraw-history-table td { border-color:rgba(39,41,36,.07)!important; padding:12px!important; }
-.withdraw-history-table tbody tr { transition:background .18s ease; }
-.withdraw-history-table tbody tr:hover { background:rgba(244,245,241,.8); }
+.withdraw-history-shell { color:#f5f1eb; background:#151412!important; }
+.withdraw-history-shell__eyebrow { color:#a59b90; font:600 10px/1.5 "DM Mono",Consolas,monospace; letter-spacing:.14em; }
+.withdraw-history-shell h2 { color:#f5f1eb!important; font:700 clamp(23px,4vw,30px)/1.15 "Manrope","DM Sans",Arial,sans-serif!important; letter-spacing:-.045em; }
+.withdraw-history-brand { display:flex; align-items:center; gap:14px; min-width:0; }
+.withdraw-history-logo { width:116px; max-height:34px; object-fit:contain; }
+.withdraw-history-shell__tag { border:1px solid rgba(249,115,22,.3)!important; border-radius:999px; padding:7px 10px!important; background:rgba(249,115,22,.1)!important; color:#ffb36b!important; }
+.withdraw-history-empty { border:1px dashed rgba(255,255,255,.16)!important; border-radius:22px; background:#181715!important; color:#bdb6ad; font-family:"DM Sans",Arial,sans-serif!important; }
+.withdraw-history-table-wrap { overflow:hidden; border:1px solid rgba(255,255,255,.08)!important; border-radius:20px!important; background:#181715!important; box-shadow:0 14px 36px rgba(0,0,0,.2)!important; }
+.withdraw-history-table { min-width:920px; border-collapse:separate!important; border-spacing:0; color:#e7e1d9!important; font:11px "DM Sans",Arial,sans-serif!important; }
+.withdraw-history-table thead,.withdraw-history-table thead tr { background:#f97316; color:#171411; }
+.withdraw-history-table th { border-color:rgba(23,20,17,.15)!important; padding:12px!important; color:#171411; font-size:9px; letter-spacing:.08em; }
+.withdraw-history-table td { border-color:rgba(255,255,255,.07)!important; padding:12px!important; }
+.withdraw-history-table tbody tr { background:#181715; transition:background .18s ease; }
+.withdraw-history-table tbody tr:nth-child(even) { background:#211f1c; }
+.withdraw-history-table tbody tr:hover { background:#2a2723; }
 .withdraw-history-table td > span { border-radius:999px; padding:6px 9px!important; font-size:9px; }
+.withdraw-status-chip { border-radius:999px!important; padding:6px 10px!important; font-size:9px; font-weight:800!important; letter-spacing:.025em; }
+.withdraw-status-chip--pending { border-color:#facc15!important; background:rgba(202,138,4,.2)!important; color:#fde047!important; box-shadow:0 0 14px rgba(250,204,21,.12); }
+.withdraw-status-chip--processing { border-color:#38bdf8!important; background:rgba(2,132,199,.2)!important; color:#7dd3fc!important; box-shadow:0 0 14px rgba(56,189,248,.12); }
+.withdraw-status-chip--success { border-color:#22c55e!important; background:rgba(22,163,74,.18)!important; color:#86efac!important; box-shadow:0 0 14px rgba(34,197,94,.12); }
+.withdraw-status-chip--failed { border-color:#fb7185!important; background:rgba(225,29,72,.2)!important; color:#fda4af!important; box-shadow:0 0 14px rgba(251,113,133,.13); }
 @media(max-width:639px) {
   .withdraw-overview__header { align-items:flex-start!important; position:relative; padding-right:96px; gap:8px!important; }
   .withdraw-overview__brand { display:contents!important; }
@@ -443,10 +483,20 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
   .withdraw-balance-card { padding:13px 14px; }
   .withdraw-shell .withdraw-primary-action { width:100%; }
   .withdraw-shell [x-show="withdrawSubView === 'request'"] .grid button { min-height:88px; padding:11px 8px; }
-  .receipt-paper { border-radius:20px; padding:16px; }
-  .receipt-lines div { align-items:flex-start; flex-direction:column; gap:3px; }
-  .receipt-lines strong { text-align:left; }
+  .receipt-dialog { display:flex; align-items:flex-end; padding:0; }
+  .receipt-paper { width:100%; max-height:88dvh; margin:0; border-radius:22px 22px 0 0; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .receipt-brand-header { padding:12px!important; }
+  .receipt-paper > div:first-child img { margin-bottom:8px; }
+  .receipt-featured-amount { margin-top:10px; padding:9px 12px; }
+  .receipt-lines { margin-top:10px; }
+  .receipt-lines div { align-items:center; flex-direction:row; gap:10px; padding:7px 10px; }
+  .receipt-lines strong { text-align:right; }
+  .receipt-featured-amount strong { font-size:22px; }
+  .receipt-status { margin-top:10px; padding:8px; }
+  .receipt-actions { margin-top:10px!important; }
   .withdraw-history-shell > div:first-child { align-items:flex-start; }
+  .withdraw-history-brand { align-items:flex-start; flex-direction:column; gap:7px; }
+  .withdraw-history-logo { width:106px; max-height:30px; }
   .withdraw-history-empty { padding:32px 18px!important; }
 }
 @media(max-width:700px) {
@@ -454,20 +504,27 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
   .withdraw-history-table { display:block; min-width:0!important; }
   .withdraw-history-table thead { display:none; }
   .withdraw-history-table tbody { display:grid; gap:12px; }
-  .withdraw-history-table tbody tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:hidden; border:1px solid rgba(255,255,255,.9); border-radius:18px; padding:8px 12px; background:rgba(255,255,255,.85); box-shadow:0 9px 24px rgba(32,34,29,.06); }
-  .withdraw-history-table tbody tr:hover { background:rgba(255,255,255,.92); }
+  .withdraw-history-table tbody tr { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"date status" "method status" "destination destination" "amount fee" "receipt receipt"; overflow:hidden; border:1px solid rgba(255,255,255,.08); border-radius:18px; padding:8px 12px; background:#181715; box-shadow:0 9px 24px rgba(0,0,0,.16); }
+  .withdraw-history-table tbody tr:nth-child(even) { background:#211f1c; }
+  .withdraw-history-table tbody tr:hover { background:#2a2723; }
   .withdraw-history-table td { display:flex; min-width:0; flex-direction:column; justify-content:center; gap:5px; border:0!important; padding:9px 5px!important; text-align:left!important; overflow-wrap:anywhere; }
-  .withdraw-history-table td::before { color:#8a8c85; content:""; font:600 9px/1.3 "DM Mono",Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; }
-  .withdraw-history-table td:nth-child(1) { grid-column:1/-1; border-bottom:1px solid rgba(39,41,36,.07)!important; }
+  .withdraw-history-table td::before { color:#958b80; content:""; font:600 9px/1.3 "DM Mono",Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; }
+  .withdraw-history-table td:nth-child(1) { grid-area:date; border-bottom:1px solid rgba(255,255,255,.07)!important; }
   .withdraw-history-table td:nth-child(1)::before { content:"Tanggal"; }
+  .withdraw-history-table td:nth-child(2) { grid-area:method; }
   .withdraw-history-table td:nth-child(2)::before { content:"Metode / Produk"; }
+  .withdraw-history-table td:nth-child(3) { grid-area:destination; border-top:1px solid rgba(255,255,255,.07)!important; }
   .withdraw-history-table td:nth-child(3)::before { content:"Nomor Tujuan"; }
+  .withdraw-history-table td:nth-child(4) { grid-area:amount; }
   .withdraw-history-table td:nth-child(4)::before { content:"Nominal"; }
+  .withdraw-history-table td:nth-child(4) { color:#ffb36b; font-weight:700; }
+  .withdraw-history-table td:nth-child(5) { grid-area:fee; }
   .withdraw-history-table td:nth-child(5)::before { content:"Biaya Admin"; }
+  .withdraw-history-table td:nth-child(6) { grid-area:status; align-items:flex-end; justify-content:flex-start; border-bottom:1px solid rgba(255,255,255,.07)!important; text-align:right!important; }
   .withdraw-history-table td:nth-child(6)::before { content:"Status"; }
-  .withdraw-history-table td:nth-child(7) { grid-column:1/-1; align-items:flex-start; border-top:1px solid rgba(39,41,36,.07)!important; }
-  .withdraw-history-table td:nth-child(7)::before { content:"Bukti transaksi"; }
-  .withdraw-history-table td:nth-child(7) .receipt-trigger { margin-top:2px; }
+  .withdraw-history-table td:nth-child(7) { grid-area:receipt; align-items:stretch; border-top:1px solid rgba(255,255,255,.07)!important; }
+  .withdraw-history-table td:nth-child(7)::before { content:""; }
+  .withdraw-history-table td:nth-child(7) .receipt-trigger,
   .withdraw-history-table td:nth-child(7) .receipt-open { width:100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -476,7 +533,7 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
     animation-duration:.01ms!important; transition-duration:.01ms!important;
   }
 }
-@media print { body * { visibility:hidden!important; } .receipt-trigger[open] .receipt-dialog,.receipt-trigger[open] .receipt-dialog * { visibility:visible!important; } .receipt-trigger[open] .receipt-dialog { position:absolute!important; inset:0!important; width:100%!important; max-height:none!important; overflow:visible!important; box-shadow:none!important; background:#fff!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; } .receipt-paper { max-height:none!important; overflow:visible!important; border:0; border-radius:0; box-shadow:none; } .receipt-paper button { display:none!important; } }
+@media print { body * { visibility:hidden!important; } .receipt-trigger[open] .receipt-dialog,.receipt-trigger[open] .receipt-dialog * { visibility:visible!important; } .receipt-trigger[open] .receipt-dialog { position:absolute!important; inset:0!important; width:100%!important; max-height:none!important; overflow:visible!important; box-shadow:none!important; background:#151412!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; } .receipt-paper,.receipt-paper * { -webkit-print-color-adjust:exact!important; print-color-adjust:exact!important; } .receipt-paper { max-height:none!important; overflow:visible!important; border:0; border-radius:0; background:#151412!important; box-shadow:none; color:#f5f1eb!important; } .receipt-paper button { display:none!important; } }
 .dashboard-notice-toast { position: fixed; z-index: 39; top: 76px; right: 18px; width: min(320px,calc(100vw - 32px)); border: 1px solid rgba(255,255,255,.82); border-radius: 18px; padding: 15px 44px 15px 16px; background: linear-gradient(145deg,rgba(255,255,255,.91),rgba(240,242,238,.84)); box-shadow: 0 16px 42px rgba(18,21,17,.14),inset 0 1px rgba(255,255,255,.96); -webkit-backdrop-filter: blur(22px) saturate(165%); backdrop-filter: blur(22px) saturate(165%); color: #252722; }
 .dashboard-notice-toast__eyebrow { margin: 0 0 4px; color: #85877f; font: 600 9px/1.4 "DM Mono",Consolas,monospace; letter-spacing: .12em; text-transform: uppercase; }
 .dashboard-notice-toast__title { margin: 0; color: #22241f; font: 700 14px/1.35 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: -.025em; }
@@ -1051,29 +1108,32 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
 .worker-topbar { position: sticky; z-index: 20; top: 0; min-height: 56px; height: auto; border-color: rgba(255,255,255,.7); background: rgba(250,250,248,.56); box-shadow: 0 8px 25px rgba(27,29,25,.035); backdrop-filter: blur(28px) saturate(180%); -webkit-backdrop-filter: blur(28px) saturate(180%); font-family: "DM Sans",Arial,sans-serif; transition: background .25s ease,box-shadow .25s ease; }
 .worker-topbar:hover { background: rgba(250,250,248,.7); }
 #dashboard-app > main { background: #f5f5f2 !important; }
-.work-instructions { max-width: 1040px; margin-inline: auto; padding: 28px 24px 36px; color: #242521; font-family: "DM Sans",Arial,sans-serif; }
-.work-instructions__intro { position: relative; overflow: hidden; margin-bottom: 18px; border: 1px solid rgba(255,255,255,.86); border-radius: 25px; padding: 25px 27px; background: radial-gradient(ellipse at 86% 16%,rgba(255,255,255,.86),transparent 36%),linear-gradient(135deg,rgba(255,255,255,.88),rgba(233,235,229,.7)); box-shadow: 0 16px 42px rgba(27,29,25,.07),inset 0 1px rgba(255,255,255,.98); }
-.work-instructions__intro::after { position: absolute; top: -105px; right: 12%; width: 220px; height: 220px; border: 1px solid rgba(55,57,51,.1); border-radius: 50%; box-shadow: 0 0 0 25px rgba(255,255,255,.2),0 0 0 52px rgba(255,255,255,.12); content: ""; pointer-events: none; }
-.work-instructions__eyebrow { margin: 0 0 8px; color: #777972; font: 600 9px/1.5 "DM Mono",Consolas,monospace; letter-spacing: .14em; text-transform: uppercase; }
-.work-instructions__intro h1 { margin: 0; color: #20231f; font: 700 clamp(24px,3vw,32px)/1.15 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: -.045em; }
-.work-instructions__intro p:last-child { max-width: 620px; margin: 9px 0 0; color: #696b65; font-size: 12px; line-height: 1.7; }
+.work-instructions { max-width: 1040px; margin-inline: auto; padding: 28px 24px 36px; color: #f5f2ef; font-family: "DM Sans",Arial,sans-serif; }
+.work-instructions__intro { position: relative; display: flex; align-items: center; gap: 24px; overflow: hidden; margin-bottom: 18px; border: 1px solid #39332e; border-radius: 25px; padding: 25px 27px; background: radial-gradient(ellipse at 86% 16%,rgba(251,115,22,.2),transparent 36%),linear-gradient(135deg,#211f1c,#171411); box-shadow: 0 16px 42px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.06); }
+.work-instructions__intro::after { position: absolute; top: -105px; right: 12%; width: 220px; height: 220px; border: 1px solid rgba(251,115,22,.18); border-radius: 50%; box-shadow: 0 0 0 25px rgba(251,115,22,.035),0 0 0 52px rgba(251,115,22,.025); content: ""; pointer-events: none; }
+.work-instructions__logo { position: relative; z-index: 1; display: block; width: 154px; height: auto; flex: 0 0 154px; object-fit: contain; }
+.work-instructions__intro-copy { position: relative; z-index: 1; min-width: 0; }
+.work-instructions__eyebrow { margin: 0 0 8px; color: #fb923c; font: 700 9px/1.5 "DM Mono",Consolas,monospace; letter-spacing: .14em; text-transform: uppercase; }
+.work-instructions__intro h1 { margin: 0; color: #fff; font: 700 clamp(24px,3vw,32px)/1.15 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: -.045em; }
+.work-instructions__intro p:last-child { max-width: 620px; margin: 9px 0 0; color: #c9c1b8; font-size: 12px; line-height: 1.7; }
 .work-instructions__body { display: grid; gap: 14px; }
-.work-guide-card { overflow: hidden; border: 1px solid rgba(255,255,255,.9); border-radius: 20px; background: linear-gradient(145deg,rgba(255,255,255,.9),rgba(255,255,255,.68)); box-shadow: 0 10px 28px rgba(27,29,25,.05),inset 0 1px #fff; }
-.work-guide-card__title { display: flex; align-items: center; gap: 11px; margin: 0; border-bottom: 1px solid rgba(35,36,32,.08); padding: 15px 18px; color: #292b27; font: 700 12px/1.4 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: .01em; }
-.work-guide-card__number { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid rgba(255,255,255,.9); border-radius: 10px; background: linear-gradient(145deg,#343632,#171815); box-shadow: 0 4px 11px rgba(24,27,24,.13),inset 0 1px rgba(255,255,255,.22); color: #fff; font: 700 10px/1 "DM Mono",Consolas,monospace; }
-.work-guide-card ul { margin: 0; padding: 17px 22px 18px 43px; color: #555851; font-size: 12px; line-height: 1.75; }
+.work-guide-card { overflow: hidden; border: 1px solid #39332e; border-radius: 20px; background: linear-gradient(145deg,#211f1c,#171411); box-shadow: 0 10px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.04); transition: border-color .2s ease,transform .2s ease,box-shadow .2s ease; }
+.work-guide-card:hover { transform: translateY(-1px); border-color: rgba(251,115,22,.38); box-shadow: 0 14px 32px rgba(0,0,0,.26),inset 0 1px rgba(255,255,255,.05); }
+.work-guide-card__title { display: flex; align-items: center; gap: 11px; margin: 0; border-bottom: 1px solid #39332e; padding: 15px 18px; color: #f5f2ef; font: 700 12px/1.4 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: .01em; }
+.work-guide-card__number { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: linear-gradient(145deg,#fb923c,#f97316); box-shadow: 0 4px 11px rgba(249,115,22,.2),inset 0 1px rgba(255,255,255,.3); color: #1a120c; font: 800 10px/1 "DM Mono",Consolas,monospace; }
+.work-guide-card ul { margin: 0; padding: 17px 22px 18px 43px; color: #c9c1b8; font-size: 12px; line-height: 1.75; }
 .work-guide-card li + li { margin-top: 9px; }
-.work-guide-card li::marker { color: #85877f; }
-.work-guide-card__content { padding: 16px 19px 18px; color: #555851; font-size: 12px; line-height: 1.75; }
+.work-guide-card li::marker { color: #fb923c; }
+.work-guide-card__content { padding: 16px 19px 18px; color: #c9c1b8; font-size: 12px; line-height: 1.75; }
 .work-guide-card__content ul { padding: 0 0 0 20px; }
-.work-guide-card__security { margin-top: 13px; border: 1px solid rgba(75,78,69,.12); border-radius: 13px; padding: 11px 13px; background: rgba(244,245,241,.76); color: #555851; font-size: 11px; line-height: 1.65; }
-.work-guide-card__faqs { display: grid; gap: 8px; border-top: 1px solid rgba(35,36,32,.08); padding: 15px; }
-.work-guide-card__faqs details { overflow: hidden; border: 1px solid rgba(35,36,32,.09); border-radius: 13px; background: rgba(255,255,255,.48); }
-.work-guide-card__faqs summary { position: relative; padding: 13px 42px 13px 14px; color: #454741; font-size: 11px; font-weight: 600; line-height: 1.5; cursor: pointer; list-style: none; }
+.work-guide-card__security { margin-top: 13px; border: 1px solid rgba(251,146,60,.2); border-radius: 13px; padding: 11px 13px; background: rgba(251,115,22,.08); color: #e6d2c1; font-size: 11px; line-height: 1.65; }
+.work-guide-card__faqs { display: grid; gap: 8px; border-top: 1px solid #39332e; padding: 15px; }
+.work-guide-card__faqs details { overflow: hidden; border: 1px solid #39332e; border-radius: 13px; background: rgba(255,255,255,.025); }
+.work-guide-card__faqs summary { position: relative; padding: 13px 42px 13px 14px; color: #eee8e2; font-size: 11px; font-weight: 600; line-height: 1.5; cursor: pointer; list-style: none; }
 .work-guide-card__faqs summary::-webkit-details-marker { display: none; }
-.work-guide-card__faqs summary::after { position: absolute; top: 50%; right: 14px; color: #777972; content: "+"; font-size: 18px; font-weight: 400; transform: translateY(-50%); }
+.work-guide-card__faqs summary::after { position: absolute; top: 50%; right: 14px; color: #fb923c; content: "+"; font-size: 18px; font-weight: 400; transform: translateY(-50%); }
 .work-guide-card__faqs details[open] summary::after { content: "−"; }
-.work-guide-card__faqs details p { margin: 0; border-top: 1px solid rgba(35,36,32,.07); padding: 12px 14px 14px; color: #696b65; font-size: 11px; line-height: 1.7; }
+.work-guide-card__faqs details p { margin: 0; border-top: 1px solid #39332e; padding: 12px 14px 14px; color: #c9c1b8; font-size: 11px; line-height: 1.7; }
 .jobs-view { max-width: 1040px; margin-inline: auto; padding: 28px 24px 36px; color: #242521; font-family: "DM Sans",Arial,sans-serif; }
 .jobs-view__intro { position: relative; overflow: hidden; margin-bottom: 18px; border: 1px solid rgba(255,255,255,.88); border-radius: 25px; padding: 25px 27px; background: radial-gradient(ellipse at 86% 16%,rgba(255,255,255,.84),transparent 36%),linear-gradient(135deg,rgba(255,255,255,.9),rgba(233,235,229,.72)); box-shadow: 0 16px 42px rgba(27,29,25,.07),inset 0 1px rgba(255,255,255,.98); }
 .jobs-view__intro h1 { margin: 0; color: #20231f; font: 700 clamp(24px,3vw,32px)/1.15 "Manrope","DM Sans",Arial,sans-serif; letter-spacing: -.045em; }
@@ -1131,6 +1191,8 @@ body { font-family: Tahoma, Arial, Verdana, sans-serif; font-size: 13px; }
 @media (max-width: 767px) {
   .work-instructions,.jobs-view { padding: 18px 14px 28px; }
   .work-instructions__intro,.jobs-view__intro { border-radius: 21px; padding: 20px 18px; }
+  .work-instructions__intro { align-items: flex-start; flex-direction: column; gap: 15px; }
+  .work-instructions__logo { width: 132px; flex-basis: auto; }
   .work-instructions__intro::after { right: -25%; }
   .work-guide-card { border-radius: 17px; }
   .work-guide-card__title { padding: 13px 14px; font-size: 11px; }
@@ -1661,6 +1723,7 @@ submitFormatMessage: '',
 selectedEwallet: null,
 selectedNominal: null,
 selectedProductCode: null,
+withdrawDetailSheetOpen: false,
 ewalletNumber: '',
 ewalletOwner: '', // [WD-V3] Added owner name
 isSubmittingWithdraw: false,
@@ -1684,7 +1747,7 @@ withdrawTab: 'saldo', // [WD-V3] Tab switcher: 'saldo' | 'referral'
 withdrawSubView: 'overview',
 ewalletStatus: null, // [WD-V3] For polling status
 pollingTimer: null, // [WD-V3] Timer ID
-proxyResult: {}, // [WD-V3] Result banner
+proxyResult: {}, // [WD-V3] Provider response state
 withdrawOtpModal: false,
 withdrawOtpId: null,
 withdrawOtpIsRef: false,
@@ -1700,10 +1763,6 @@ refEwalletNumber: '',
 refEwalletOwner: '',
 refIsSubmitting: false,
 refProxyResult: {},
-referralWithdrawMethod: 'bank', // kept for bank mode toggle
-referralWithdrawBankName: '',
-referralWithdrawAccount: '',
-referralWithdrawAccountName: '',
 // OLD WITHDRAW VARS REMOVED/CLEANED UP as per instruction
 saldo: 0,
 saldoBonus: 0,
@@ -1722,7 +1781,6 @@ referralTotalEarnings: 0,
 referralPendingEarnings: 0,
 referralSuccessCount: 0,
 showReferralWithdrawModal: false,
-referralWithdrawAmount: '', // Kept for legacy compatibility if needed, but UI uses new vars
 showReferralTnC: false,
 // Leaderboard variables
 leaderboard: [],
@@ -2573,6 +2631,7 @@ if (menu !== 'withdraw') {
 this.selectedEwallet = null;
 this.selectedNominal = null;
 this.selectedProductCode = null;
+this.withdrawDetailSheetOpen = false;
 this.ewalletNumber = '';
 this.ewalletOwner = '';
 this.proxyResult = {};
@@ -3110,16 +3169,7 @@ selectEwallet(type) {
 this.selectedEwallet = type;
 this.selectedNominal = null;
 this.selectedProductCode = null;
-// Smart default: pick largest affordable tier
-const wallet = OKE_CATALOG[type];
-if (wallet && this.saldo >= wallet.minNominal + wallet.fee) {
-const affordable = wallet.tiers.filter(t => (t.val + wallet.fee) <= this.saldo);
-if (affordable.length > 0) {
-const best = affordable[affordable.length - 1];
-this.selectedNominal = best.val;
-this.selectedProductCode = wallet.prefix + best.ribu;
-}
-}
+this.withdrawDetailSheetOpen = false;
 },
 // Helper for referral tab
 selectRefEwallet(type) {
@@ -3228,8 +3278,24 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
    withdrawId: null
   };
  },
-  markWithdrawQueueWaiting() {
-   this.stopWithdrawGuard();
+  markWithdrawQueueWaiting(otpVerified = false) {
+   this.withdrawGuard = {
+    active: true,
+    phase: otpVerified ? 'otp-verified' : 'queue',
+    secondsLeft: 0,
+    requestStarted: true,
+    withdrawId: this.withdrawGuard.withdrawId
+   };
+   document.body.classList.add('withdraw-guard-active');
+   const guardOverlay = document.getElementById('withdraw-guard-overlay');
+   guardOverlay?.classList.add('is-active');
+   guardOverlay?.setAttribute('aria-hidden', 'false');
+   const guardMessage = document.getElementById('withdraw-guard-message');
+   if (guardMessage) {
+    guardMessage.textContent = otpVerified
+     ? 'Kode OTP berhasil diverifikasi. Kami sedang meneruskan pembayaran ke OkeConnect. Tetap di aplikasi sampai hasilnya tampil. Biasanya proses selesai dalam 2 menit, tetapi antrean ramai dapat memerlukan waktu lebih lama.'
+     : 'Permintaan withdraw sedang diproses oleh OkeConnect. Tetap di aplikasi sampai hasilnya tampil. Biasanya proses selesai dalam 2 menit, tetapi antrean ramai dapat memerlukan waktu lebih lama.';
+   }
   },
   showWithdrawOutcome(type, title, message, ref = '') {
    this.stopWithdrawGuard();
@@ -3240,23 +3306,25 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
   const referenceElement = document.getElementById('withdraw-outcome-reference');
   const checkIcon = document.getElementById('withdraw-outcome-check');
   const failureIcon = document.getElementById('withdraw-outcome-failure');
+  const pendingIcon = document.getElementById('withdraw-outcome-pending');
   const closeButton = document.getElementById('withdraw-outcome-close');
-  if (!overlay || !icon || !titleElement || !messageElement || !referenceElement || !checkIcon || !failureIcon || !closeButton) {
-   this.withdrawOutcome = { active: false, type, title, message, ref };
-   const bannerKey = this.withdrawTab === 'referral' ? 'refProxyResult' : 'proxyResult';
-   this[bannerKey] = { ...(this[bannerKey] || {}), success: type === 'success', message };
+  if (!overlay || !icon || !titleElement || !messageElement || !referenceElement || !checkIcon || !failureIcon || !pendingIcon || !closeButton) {
+   console.error('[withdraw] Outcome dialog markup is missing required elements.');
+   window.alert(title + (message ? '\n\n' + message : ''));
    return;
   }
   const succeeded = type === 'success';
+  const failed = type === 'failed';
   this.withdrawOutcome = { active: true, type, title, message, ref };
   icon.classList.toggle('is-success', succeeded);
-  icon.classList.toggle('is-failed', !succeeded);
+  icon.classList.toggle('is-failed', failed);
   checkIcon.toggleAttribute('hidden', !succeeded);
-  failureIcon.toggleAttribute('hidden', succeeded);
+  failureIcon.toggleAttribute('hidden', !failed);
+  pendingIcon.toggleAttribute('hidden', type !== 'pending');
   titleElement.textContent = title;
   messageElement.textContent = message;
   messageElement.hidden = !message;
-  referenceElement.textContent = ref ? 'REF ID: ' + ref : '';
+  referenceElement.textContent = ref ? (type === 'pending' ? 'ID TRANSAKSI: ' : 'REF ID: ') + ref : '';
   referenceElement.hidden = !ref;
   overlay.setAttribute('aria-hidden', 'false');
   overlay.classList.add('is-active');
@@ -3344,7 +3412,8 @@ return OKE_CATALOG[this.refSelectedWallet].fee;
     const verifiedWithdrawId = this.withdrawOtpId;
     const verifiedIsRef = this.withdrawOtpIsRef;
     this.closeWithdrawOtp();
-    this.markWithdrawQueueWaiting();
+    this.withdrawGuard.withdrawId = verifiedWithdrawId;
+    this.markWithdrawQueueWaiting(true);
     await this.monitorEwalletQueue(verifiedWithdrawId, verifiedIsRef, {
      success: false,
      queued: true,
@@ -3375,6 +3444,10 @@ if (!number || number.length < 10) {
 alert('Nomor e-wallet wajib diisi minimal 10 digit.');
 return;
 }
+if (!isRef && !String(owner || '').trim()) {
+alert('Nama pemilik e-wallet wajib diisi.');
+return;
+}
 const wallet = OKE_CATALOG[walletKey];
 const fee = wallet.fee;
 const totalDeducted = nominal + fee;
@@ -3384,6 +3457,7 @@ if (currentBalance < totalDeducted) {
 alert('Saldo tidak mencukupi!');
 return;
 }
+let withdrawRequestCreated = false;
 
 // W7. Lock anti-dobel
 const oneMinAgo = new Date(Date.now() - 60000).toISOString();
@@ -3418,6 +3492,7 @@ const { data: rpcData, error: rpcError } = await supabase.rpc('create_worker_wit
 if (rpcError) throw rpcError;
  const newRow = Array.isArray(rpcData) ? rpcData[0] : rpcData;
  if (!newRow?.id) throw new Error('Permintaan withdraw tidak mendapat ID transaksi.');
+  withdrawRequestCreated = true;
   this.withdrawGuard.withdrawId = newRow.id;
 
 if (isRef) {
@@ -3453,7 +3528,7 @@ const uncertainResult = {
 };
 if (isRef) this.refProxyResult = uncertainResult;
 else this.proxyResult = uncertainResult;
-   this.stopWithdrawGuard();
+   this.showWithdrawOutcome('pending', 'Status Withdraw Sedang Diperiksa', uncertainResult.message, newRow.id);
 this.startPollingStatus(newRow.id, isRef);
 await this.fetchSaldo();
 await this.fetchWithdrawHistory();
@@ -3469,6 +3544,7 @@ const queueResult = {
 };
 if (isRef) this.refProxyResult = queueResult;
 else this.proxyResult = queueResult;
+ this.withdrawGuard.withdrawId = newRow.id;
  this.markWithdrawQueueWaiting();
 await this.monitorEwalletQueue(newRow.id, isRef, queueResult);
 } else if (proxyJson.outcome === 'uncertain') {
@@ -3479,13 +3555,13 @@ const uncertainResult = {
 };
 if (isRef) this.refProxyResult = uncertainResult;
 else this.proxyResult = uncertainResult;
- this.stopWithdrawGuard();
+ this.showWithdrawOutcome('pending', 'Status Withdraw Sedang Diperiksa', uncertainResult.message, newRow.id);
 this.startPollingStatus(newRow.id, isRef);
 await this.fetchSaldo();
 await this.fetchWithdrawHistory();
 return;
 } else if (proxyJson.status === 'failed') {
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Layanan pembayaran mengalami kendala. Saldo sudah dikembalikan otomatis. Tunggu 5 menit sebelum mencoba kembali.');
 const failedResult = {
  success: false,
  refunded: true,
@@ -3494,7 +3570,7 @@ const failedResult = {
 if (isRef) this.refProxyResult = failedResult;
 else this.proxyResult = failedResult;
 } else {
- this.showWithdrawOutcome('success', 'Withdraw Kamu Sudah Dikirim', 'Withdraw kamu sudah dikirim. Tunggu beberapa saat dan silakan cek e-wallet tujuan.', proxyJson.ref_id || '');
+ this.showWithdrawOutcome('success', 'Withdraw Berhasil', 'Permintaan withdraw berhasil diproses. Silakan cek e-wallet tujuan dan simpan nomor referensi ini.', proxyJson.ref_id || '');
 const acceptedResult = {
  success: true,
  ref: proxyJson.ref_id || newRow.id,
@@ -3502,7 +3578,7 @@ const acceptedResult = {
 };
 if (isRef) this.refProxyResult = acceptedResult;
 else this.proxyResult = acceptedResult;
-this.startPollingStatus(newRow.id, isRef);
+this.startPollingStatus(newRow.id, isRef, 'success');
 }
 
 await this.fetchSaldo();
@@ -3514,6 +3590,15 @@ await this.fetchRecentActivities();
 console.error(e);
 if (isRef) this.refProxyResult = { success: false, message: e.message || 'Terjadi kesalahan sistem.' };
 else this.proxyResult = { success: false, message: e.message || 'Terjadi kesalahan sistem.' };
+if (!this.withdrawOutcome.active) {
+ this.showWithdrawOutcome(
+  withdrawRequestCreated ? 'pending' : 'failed',
+  withdrawRequestCreated ? 'Status Withdraw Sedang Diperiksa' : 'Withdraw Tidak Dapat Diproses',
+  withdrawRequestCreated
+   ? (e.message || 'Permintaan sudah tercatat, tetapi status belum dapat dipastikan. Jangan ajukan ulang; periksa riwayat withdraw.')
+   : (e.message || 'Permintaan withdraw tidak dapat dikirim. Silakan periksa kembali saldo dan data tujuan.')
+ );
+}
 } finally {
  this.stopWithdrawGuard();
  if (isRef) this.refIsSubmitting = false;
@@ -3521,6 +3606,8 @@ else this.proxyResult = { success: false, message: e.message || 'Terjadi kesalah
 }
 },
 async monitorEwalletQueue(withdrawId, isRef, queueResult) {
+this.withdrawGuard.withdrawId = withdrawId;
+this.markWithdrawQueueWaiting(this.withdrawGuard.phase === 'otp-verified');
 const setResult = result => {
 if (isRef) this.refProxyResult = result;
 else this.proxyResult = result;
@@ -3530,6 +3617,7 @@ const delay = milliseconds => new Promise(resolve => setTimeout(resolve, millise
 let statusPollingStarted = false;
 for (let attempt = 0; attempt < 120; attempt++) {
 await delay(5000);
+if (!this.withdrawGuard.active) return;
 let status;
 try {
 status = await callSecureOkeconnect('queue-status', withdrawId);
@@ -3546,21 +3634,22 @@ if (!statusPollingStarted) {
 }
 continue;
 }
+if (!this.withdrawGuard.active) return;
 
 const withdrawalStatus = String(status.withdrawal_status || '').toLowerCase();
 const withdrawalIsComplete = ['success', 'berhasil', 'completed', 'paid'].includes(withdrawalStatus);
 if (status.queue_status === 'completed' || withdrawalIsComplete) {
- this.showWithdrawOutcome('success', 'Withdraw Kamu Sudah Dikirim', 'Withdraw kamu sudah dikirim. Tunggu beberapa saat dan silakan cek e-wallet tujuan.', status.ref_id || '');
+ this.showWithdrawOutcome('success', 'Withdraw Berhasil', 'Permintaan withdraw berhasil diproses. Silakan cek e-wallet tujuan dan simpan nomor referensi ini.', status.ref_id || '');
 setResult({
  success: true,
  ref: status.ref_id || withdrawId,
  message: 'WITHDRAW SUKSES! Silahkan cek ewallet masing-masing.'
 });
-this.startPollingStatus(withdrawId, isRef);
+this.startPollingStatus(withdrawId, isRef, 'success');
 return;
 }
 if (status.queue_status === 'failed' || status.withdrawal_status === 'failed') {
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Layanan pembayaran mengalami kendala. Saldo sudah dikembalikan otomatis. Tunggu 5 menit sebelum mencoba kembali.');
 setResult({
  success: false,
  refunded: true,
@@ -3596,47 +3685,11 @@ setResult({
  uncertain: true,
  message: 'Pengecekan provider masih berjalan otomatis. Jangan ajukan ulang; status akan diperbarui di riwayat withdraw.'
 });
-},
-// [WD-V3] Referral Bank Withdraw (Manual)
-async requestReferralBankWithdraw() {
-if (!this.requireActiveWorker('melakukan penarikan')) return;
-const amount = Number(this.referralWithdrawAmount);
-if (!amount || amount < 10000) { alert('Minimal withdraw Rp 10.000'); return; }
-if (amount > this.saldoBonus) { alert('Saldo bonus tidak cukup'); return; }
-if (!this.referralWithdrawAccount || !this.referralWithdrawAccountName || !this.referralWithdrawBankName) { alert('Lengkapi data bank'); return; }
-this.refIsSubmitting = true;
-try {
-const { data, error } = await supabase.rpc('create_worker_withdrawal', {
- p_type: 'referral',
- p_amount: amount,
- p_fee: 0,
- p_method: this.referralWithdrawBankName,
- p_account_number: this.referralWithdrawAccount,
- p_account_name: this.referralWithdrawAccountName,
- p_wallet_type: null,
- p_product_code: null,
- p_customer_number: null,
- p_user_phone: this.user.phone || ''
-});
-if (error) throw error;
-if (!data?.id && !(Array.isArray(data) && data[0]?.id)) {
-throw new Error('Permintaan withdraw tidak mendapat ID transaksi.');
-}
-this.showReferralWithdrawModal = true;
-this.referralWithdrawAmount = '';
-this.referralWithdrawAccount = '';
-this.referralWithdrawAccountName = '';
-this.referralWithdrawBankName = '';
-await this.fetchSaldo();
-await this.fetchWithdrawHistory();
-} catch (e) {
-alert('Error: ' + e.message);
- } finally {
- this.refIsSubmitting = false;
-}
+this.showWithdrawOutcome('pending', 'Status Withdraw Sedang Diperiksa', 'Permintaan sudah tercatat, tetapi provider belum memberikan status akhir. Jangan ajukan ulang. Status akan terus diperbarui di riwayat withdraw.', withdrawId);
+this.startPollingStatus(withdrawId, isRef);
 },
 // [WD-V3] Polling Logic
-async startPollingStatus(withdrawId, isRef) {
+async startPollingStatus(withdrawId, isRef, alreadyShownOutcome = '') {
 if (this.pollingTimer) clearInterval(this.pollingTimer);
 let attempts = 0;
 this.pollingTimer = setInterval(async () => {
@@ -3650,8 +3703,10 @@ if (data) {
 const wdStatus = String(data.status || '').toLowerCase();
 if (['success', 'berhasil', 'completed', 'paid', 'approved', 'disetujui admin'].includes(wdStatus)) {
 clearInterval(this.pollingTimer);
- this.showWithdrawOutcome('success', 'Withdraw Kamu Sudah Dikirim', 'Withdraw kamu sudah dikirim. Tunggu beberapa saat dan silakan cek e-wallet tujuan.', data.okeconnect_ref_id || '');
-// Show success toast/alert if not already shown by banner
+ if (alreadyShownOutcome !== 'success') {
+  this.showWithdrawOutcome('success', 'Withdraw Berhasil', 'Permintaan withdraw berhasil diproses. Silakan cek e-wallet tujuan dan simpan nomor referensi ini.', data.okeconnect_ref_id || '');
+ }
+// Keep the latest provider result available to the page state.
 if (isRef) this.refProxyResult = { success: true, message: 'WITHDRAW SUKSES! Silahkan cek ewallet masing-masing.' };
 else this.proxyResult = { success: true, message: 'WITHDRAW SUKSES! Silahkan cek ewallet masing-masing.' };
 await this.fetchWithdrawHistory();
@@ -3659,7 +3714,9 @@ await this.fetchLeaderboard();
 await this.fetchRecentActivities();
 } else if (wdStatus === 'failed' || wdStatus === 'gagal') {
 clearInterval(this.pollingTimer);
- this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Ada kendala pada layanan pembayaran. Saldo sudah dikembalikan. Tunggu 5 menit sebelum withdraw ulang.');
+ if (alreadyShownOutcome !== 'failed') {
+  this.showWithdrawOutcome('failed', 'Withdraw Mengalami Kendala', 'Layanan pembayaran mengalami kendala. Saldo sudah dikembalikan otomatis. Tunggu 5 menit sebelum mencoba kembali.');
+ }
 // Check if refund happened (server side usually handles this on callback)
 // If not, client side refund fallback could go here, but risky.
 if (isRef) this.refProxyResult = { success: false, refunded: true, message: 'Transaksi Gagal. Saldo dikembalikan.' };
@@ -3804,12 +3861,29 @@ const { data: earnings, error: earnError } = await supabase
 .order('created_at', { ascending: false });
 if (earnError) console.error('[fetchReferralData] earnings error:', earnError);
 const earningsMap = {};
-(earnings || []).forEach(e => { earningsMap[e.downline_id] = e; });
+(earnings || []).forEach(e => {
+if (!e.downline_id) return;
+const summary = earningsMap[e.downline_id] || { amount: 0, paidAmount: 0, pendingAmount: 0, lockedAmount: 0 };
+const amount = Number(e.amount) || 0;
+summary.amount += amount;
+if (e.status === 'paid') summary.paidAmount += amount;
+if (e.status === 'pending') summary.pendingAmount += amount;
+if (e.status === 'locked') summary.lockedAmount += amount;
+earningsMap[e.downline_id] = summary;
+});
 this.referralDownlines = (downlines || []).map(d => ({
 ...d,
 net_success: successMap[d.id] || 0,
 earnings: earningsMap[d.id] || null,
-earningsStatus: earningsMap[d.id]?.status || null,
+earningsStatus: earningsMap[d.id]?.lockedAmount > 0 && earningsMap[d.id]?.paidAmount > 0
+? 'partial'
+: earningsMap[d.id]?.lockedAmount > 0
+? 'locked'
+: earningsMap[d.id]?.pendingAmount > 0
+? 'pending'
+: earningsMap[d.id]?.paidAmount > 0
+? 'paid'
+: null,
 earningsAmount: earningsMap[d.id]?.amount || 0
 }));
 const paidEarnings = (earnings || []).filter(e => e.status === 'paid');
@@ -4702,7 +4776,7 @@ Lihat semua postingan
 <div class="dashboard-live-grid">
 <div><strong x-text="totalWorkerGlobal.toLocaleString('id-ID')">0</strong><span>Total worker</span></div>
 <div><strong x-text="totalSubmittedGlobal.toLocaleString('id-ID')">0</strong><span>Akun terkirim</span></div>
-<div><strong x-text="formatUsd(totalOmset)">$0.00</strong><span x-text="formatIdr(totalOmset)"></span><span>Withdraw diproses &amp; sukses</span></div>
+<div><strong x-text="formatUsd(totalOmset)">$0.00</strong><span x-text="formatIdr(totalOmset)"></span><span>Withdraw berhasil</span></div>
 </div>
 </details>
 <details class="dashboard-global-details">
@@ -4782,7 +4856,7 @@ Lihat semua postingan
 <div class="grid grid-cols-3 divide-x divide-slate-300 text-center">
 <div class="px-2"><span class="font-bold" x-text="totalWorkerGlobal.toLocaleString('id-ID')">0</span><span class="ml-1">Total Worker</span></div>
 <div class="px-2"><span class="font-bold" x-text="totalSubmittedGlobal.toLocaleString('id-ID')">0</span><span class="ml-1">Akun Submitted Global</span></div>
-<div class="px-2"><span class="font-bold" x-text="formatUsd(totalOmset)">$0.00</span><span class="block text-[10px] text-slate-500" x-text="formatIdr(totalOmset)"></span><span class="ml-1">Withdraw Diproses &amp; Sukses</span></div>
+<div class="px-2"><span class="font-bold" x-text="formatUsd(totalOmset)">$0.00</span><span class="block text-[10px] text-slate-500" x-text="formatIdr(totalOmset)"></span><span class="ml-1">Withdraw Berhasil</span></div>
 </div></section><!-- LIVE ACTIVITY TABLE -->
 <section class="bg-white border border-slate-300">
 <h2 class="bg-slate-100 font-bold text-slate-800 py-2 px-3 border-b border-slate-300">Aktivitas Terbaru <span class="ml-2 text-[11px] font-normal text-slate-500">Live</span></h2>
@@ -4898,9 +4972,12 @@ x-transition:enter-start="opacity-0 translate-y-2"
 x-transition:enter-end="opacity-100 translate-y-0"
 class="work-instructions">
 <header class="work-instructions__intro">
-<p class="work-instructions__eyebrow">SHOOPYMAIL / PUSAT PANDUAN</p>
+<img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="work-instructions__logo">
+<div class="work-instructions__intro-copy">
+<p class="work-instructions__eyebrow">TUGASKILAT / PANDUAN WORKER</p>
 <h1>Cara Kerja</h1>
 <p>Alur kerja, pemeriksaan, dan pencairan dirangkum dalam satu tempat agar mudah diikuti.</p>
+</div>
 </header>
 <div class="work-instructions__body">
 <section class="work-guide-card">
@@ -4942,30 +5019,41 @@ class="work-instructions">
 x-transition:enter="transition ease-out duration-300 transform opacity-0 translate-y-2"
 x-transition:enter-start="opacity-0 translate-y-2"
 x-transition:enter-end="opacity-100 translate-y-0"
-class="px-2 py-4 sm:px-6 sm:py-6 lg:px-8">
-<div class="mx-auto max-w-5xl overflow-hidden border border-slate-300 bg-white shadow-sm">
-<div class="bg-[#1a365d] px-3 py-3 text-center text-sm font-bold tracking-wide text-white sm:px-4 sm:text-left">TOP WORKER &#8212; PAPAN PERINGKAT PENCAIRAN</div>
-<div x-show="leaderboardLoading" class="flex justify-center border-b border-slate-200 py-10">
-<svg class="h-8 w-8 animate-spin text-blue-800" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+class="leaderboard-view px-2 py-4 sm:px-6 sm:py-6 lg:px-8">
+<div class="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-[#39332e] bg-[#171411] text-[#f5f2ef] shadow-xl">
+<header class="flex flex-col gap-4 border-b border-[#39332e] bg-[#211f1c] px-4 py-5 sm:flex-row sm:items-center sm:px-6">
+<img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="h-auto w-32 shrink-0 object-contain sm:w-36">
+<div class="min-w-0 flex-1">
+<p class="text-[10px] font-bold uppercase tracking-[.16em] text-orange-300">TUGASKILAT / WORKER</p>
+<h2 class="mt-1 text-xl font-extrabold tracking-tight text-white sm:text-2xl">Top Worker</h2>
+<p class="mt-1 text-xs leading-relaxed text-white/65 sm:text-sm">Peringkat dihitung dari total penarikan yang berstatus berhasil. Transaksi yang dikembalikan atau masih diproses tidak dihitung.</p>
 </div>
-<div x-show="!leaderboardLoading &amp;&amp; leaderboard.length === 0" class="border-b border-slate-200 px-4 py-8 text-center text-sm text-slate-600">Belum ada data pencairan.</div>
+<div class="rounded-xl border border-orange-500/30 bg-[#2b1d13] px-4 py-3 sm:min-w-48">
+<p class="text-[9px] font-bold uppercase tracking-wider text-orange-200">Total withdraw berhasil</p>
+<p class="mt-1 font-mono text-lg font-extrabold text-orange-300" x-text="'Rp ' + totalOmset.toLocaleString('id-ID')"></p>
+</div>
+</header>
+<div x-show="leaderboardLoading" class="flex justify-center border-b border-[#39332e] py-10">
+<svg class="h-8 w-8 animate-spin text-orange-500" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+</div>
+<div x-show="!leaderboardLoading &amp;&amp; leaderboard.length === 0" class="border-b border-[#39332e] px-4 py-10 text-center text-sm text-white/60">Belum ada withdraw berhasil untuk ditampilkan.</div>
 <div x-show="!leaderboardLoading &amp;&amp; leaderboard.length &gt; 0">
 <table class="w-full table-fixed border-collapse text-left text-xs sm:text-sm">
-<thead class="bg-slate-100 text-xs font-bold uppercase text-slate-700 sm:text-sm"><tr><th class="w-10 border-b border-slate-300 px-2 py-2.5 text-center font-bold text-slate-500 sm:w-12 sm:px-4 sm:py-3">No</th><th class="border-b border-slate-300 px-2 py-2.5 text-left sm:px-4 sm:py-3">Nama Worker</th><th class="w-[42%] border-b border-slate-300 px-2 py-2.5 text-right sm:w-[38%] sm:px-4 sm:py-3">Total Withdraw Diproses &amp; Sukses</th></tr></thead>
-<tbody class="divide-y divide-slate-200">
+<thead class="bg-[#24211e] text-[10px] font-bold uppercase tracking-wide text-[#b7ada3] sm:text-xs"><tr><th class="w-10 border-b border-[#39332e] px-2 py-2.5 text-center font-bold text-[#92877d] sm:w-12 sm:px-4 sm:py-3">No</th><th class="border-b border-[#39332e] px-2 py-2.5 text-left sm:px-4 sm:py-3">Nama Worker</th><th class="w-[42%] border-b border-[#39332e] px-2 py-2.5 text-right sm:w-[38%] sm:px-4 sm:py-3">Withdraw Berhasil</th></tr></thead>
+<tbody class="divide-y divide-[#39332e]">
 <template x-for="item in leaderboard" :key="item.worker_id">
-<tr class="hover:bg-slate-50" :class="item.rank &lt;= 3 ? 'bg-blue-50/50 font-bold' : 'bg-white'">
-<td class="w-10 border-b border-slate-200 px-2 py-2.5 text-center font-bold tabular-nums text-slate-500 sm:w-12 sm:px-4 sm:py-3" x-text="item.rank"></td>
-<td class="truncate border-b border-slate-200 px-2 py-2.5 text-left font-medium text-slate-800 sm:px-4 sm:py-3" x-text="item.maskedName"></td>
-<td class="whitespace-nowrap border-b border-slate-200 px-2 py-2.5 text-right font-semibold font-mono tabular-nums text-slate-900 sm:px-4 sm:py-3" x-text="'Rp ' + item.total.toLocaleString('id-ID')"></td>
+<tr class="transition-colors hover:bg-[#2a2723]" :class="item.rank &lt;= 3 ? 'bg-[#2c2118] font-bold' : 'bg-[#1b1917]'">
+<td class="w-10 border-b border-[#39332e] px-2 py-2.5 text-center font-bold tabular-nums text-orange-300 sm:w-12 sm:px-4 sm:py-3" x-text="item.rank"></td>
+<td class="truncate border-b border-[#39332e] px-2 py-2.5 text-left font-medium text-[#eee8e2] sm:px-4 sm:py-3" x-text="item.fullName || item.maskedName || 'Worker'"></td>
+<td class="whitespace-nowrap border-b border-[#39332e] px-2 py-2.5 text-right font-semibold font-mono tabular-nums text-orange-300 sm:px-4 sm:py-3" x-text="'Rp ' + item.total.toLocaleString('id-ID')"></td>
 </tr>
 </template>
 </tbody>
 </table>
 </div>
-<div x-show="userLeaderboardRank" class="flex flex-wrap items-center justify-between gap-2 border-t border-slate-300 bg-slate-50 px-4 py-3 text-sm">
-<div><span class="font-semibold text-slate-600">Posisi Kamu:</span> <span class="font-bold text-slate-900" x-text="'#' + userLeaderboardRank"></span></div>
-<span class="font-mono font-bold text-slate-900" x-text="'Rp ' + userLeaderboardAmount.toLocaleString('id-ID')"></span>
+<div x-show="userLeaderboardRank" class="flex flex-wrap items-center justify-between gap-2 border-t border-[#39332e] bg-[#211f1c] px-4 py-3 text-sm">
+<div><span class="font-semibold text-white/60">Posisi Kamu:</span> <span class="font-bold text-orange-300" x-text="'#' + userLeaderboardRank"></span></div>
+<span class="font-mono font-bold text-orange-300" x-text="'Rp ' + userLeaderboardAmount.toLocaleString('id-ID')"></span>
 </div>
 </div>
 </div>
@@ -5520,101 +5608,6 @@ Saldo Referral
 <!-- Dynamic Balance Display -->
 </div>
 </div>
-<!-- [WD-V3] INLINE RESULT BANNERS -->
-<div x-show="withdrawSubView === 'request' && proxyResult.success !== undefined" x-cloak class="p-3 border border-[#39332e] bg-[#181715] flex items-start gap-3 rounded-2xl shadow-lg">
-<template x-if="proxyResult.success">
-<div class="bg-emerald-950/40 border border-emerald-800/60 border-l-4 border-l-emerald-400 text-emerald-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-WITHDRAW SUKSES!
-</div>
-<p class="text-sm" x-text="proxyResult.message"></p>
-</div>
-</template>
-<template x-if="!proxyResult.success && proxyResult.queued">
-<div class="bg-sky-950/30 border border-sky-800/60 border-l-4 border-l-sky-400 text-sky-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-2 font-bold">
-<svg class="w-4 h-4 animate-spin text-sky-300" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-WITHDRAW MASUK ANTRIAN
-</div>
-<p class="text-sm" x-text="proxyResult.queuePosition > 0 ? 'Kamu masuk antrian ' + proxyResult.queuePosition + ' dari ' + proxyResult.queueTotal + ' antrian.' : proxyResult.message"></p>
-<p class="mt-1 text-[11px] text-sky-200/80">Estimasi proses hingga 2 menit; antrean ramai dapat memerlukan waktu lebih lama. Jangan ajukan ulang.</p>
-</div>
-</template>
-<template x-if="!proxyResult.success && proxyResult.verifying">
-<div class="bg-blue-950/30 border border-blue-800/60 border-l-4 border-l-blue-400 text-blue-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-2 font-bold">
-<svg class="w-4 h-4 animate-spin text-blue-300" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-MENGONFIRMASI STATUS OKECONNECT
-</div>
-<p class="text-sm" x-text="proxyResult.message"></p>
-<p class="mt-1 text-[11px] text-blue-200/80">Jangan ajukan ulang. Status akan diperbarui otomatis setelah terkonfirmasi.</p>
-</div>
-</template>
-<template x-if="!proxyResult.success && proxyResult.uncertain">
-<div class="bg-amber-950/30 border border-amber-800/60 border-l-4 border-l-amber-400 text-amber-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">STATUS BELUM DIPASTIKAN</div>
-<p class="text-sm" x-text="proxyResult.message"></p>
-</div>
-</template>
-<template x-if="!proxyResult.success && !proxyResult.uncertain && !proxyResult.queued && !proxyResult.verifying">
-<div class="bg-rose-950/30 border border-rose-800/60 border-l-4 border-l-rose-400 text-rose-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-Gagal Memproses
-</div>
-<p class="text-sm" x-text="proxyResult.message"></p>
-<p x-show="proxyResult.refunded" class="text-xs mt-1 font-medium">Saldo kamu sudah dikembalikan otomatis oleh sistem.</p>
-</div>
-</template>
-</div>
-<div x-show="withdrawSubView === 'request' && refProxyResult.success !== undefined" x-cloak class="p-3 border border-[#39332e] bg-[#181715] flex items-start gap-3 rounded-2xl shadow-lg">
-<template x-if="refProxyResult.success">
-<div class="bg-emerald-950/40 border border-emerald-800/60 border-l-4 border-l-emerald-400 text-emerald-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-WITHDRAW SUKSES!
-</div>
-<p class="text-sm" x-text="refProxyResult.message"></p>
-</div>
-</template>
-<template x-if="!refProxyResult.success && refProxyResult.queued">
-<div class="bg-sky-950/30 border border-sky-800/60 border-l-4 border-l-sky-400 text-sky-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-2 font-bold">
-<svg class="w-4 h-4 animate-spin text-sky-300" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-WITHDRAW BONUS MASUK ANTRIAN
-</div>
-<p class="text-sm" x-text="refProxyResult.queuePosition > 0 ? 'Kamu masuk antrian ' + refProxyResult.queuePosition + ' dari ' + refProxyResult.queueTotal + ' antrian.' : refProxyResult.message"></p>
-<p class="mt-1 text-[11px] text-sky-200/80">Estimasi proses hingga 2 menit; antrean ramai dapat memerlukan waktu lebih lama. Jangan ajukan ulang.</p>
-</div>
-</template>
-<template x-if="!refProxyResult.success && refProxyResult.verifying">
-<div class="bg-blue-950/30 border border-blue-800/60 border-l-4 border-l-blue-400 text-blue-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-2 font-bold">
-<svg class="w-4 h-4 animate-spin text-blue-300" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-MENGONFIRMASI STATUS OKECONNECT
-</div>
-<p class="text-sm" x-text="refProxyResult.message"></p>
-<p class="mt-1 text-[11px] text-blue-200/80">Jangan ajukan ulang. Status akan diperbarui otomatis setelah terkonfirmasi.</p>
-</div>
-</template>
-<template x-if="!refProxyResult.success && refProxyResult.uncertain">
-<div class="bg-amber-950/30 border border-amber-800/60 border-l-4 border-l-amber-400 text-amber-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">STATUS BELUM DIPASTIKAN</div>
-<p class="text-sm" x-text="refProxyResult.message"></p>
-</div>
-</template>
-<template x-if="!refProxyResult.success && !refProxyResult.uncertain && !refProxyResult.queued && !refProxyResult.verifying">
-<div class="bg-rose-950/30 border border-rose-800/60 border-l-4 border-l-rose-400 text-rose-100 w-full p-3 rounded-xl">
-<div class="flex items-center gap-2 mb-1 font-bold">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-Gagal Memproses Bonus
-</div>
-<p class="text-sm" x-text="refProxyResult.message"></p>
-<p x-show="refProxyResult.refunded" class="text-xs mt-1 font-medium">Saldo bonus sudah dikembalikan otomatis.</p>
-</div>
-</template>
-</div>
 <!-- [WD-V3] TAB CONTENT: SALDO UTAMA -->
 <div x-show="withdrawSubView === 'request' && withdrawTab === 'saldo'" class="space-y-4">
 <div id="withdraw-methods"></div>
@@ -5661,7 +5654,7 @@ Saldo tidak mencukupi untuk withdraw minimum.
 </div>
 <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
 <template x-for="product in getAvailableProducts()" :key="product.ribu">
-<button @click="canSelectNominal(product.val) ? (selectedNominal = product.val, selectedProductCode = OKE_CATALOG[selectedEwallet].prefix + product.ribu) : null"
+<button @click="canSelectNominal(product.val) ? (selectedNominal = product.val, selectedProductCode = OKE_CATALOG[selectedEwallet].prefix + product.ribu, withdrawDetailSheetOpen = true) : null"
 :class="selectedNominal === product.val ? 'border-orange-400 bg-orange-500/10 ring-1 ring-orange-400/40' : (canSelectNominal(product.val) ? 'border-[#39332e] bg-[#121110] hover:bg-[#211f1c]' : 'border-[#302d29] bg-[#1b1917] text-[#766d63] opacity-60 cursor-not-allowed')"
 class="relative flex min-h-20 flex-col items-center justify-center rounded-xl border p-3 text-center transition">
 <!-- Lock Icon for Disabled -->
@@ -5675,6 +5668,27 @@ class="relative flex min-h-20 flex-col items-center justify-center rounded-xl bo
 </template>
 </div>
 </div>
+<button x-show="selectedNominal && !withdrawDetailSheetOpen" type="button" @click="withdrawDetailSheetOpen = true"
+ class="w-full rounded-xl border border-orange-500/40 bg-orange-500/10 px-4 py-3 text-sm font-bold text-orange-200 shadow-lg md:hidden">
+Isi nomor tujuan &amp; lihat ringkasan <span aria-hidden="true">↑</span>
+</button>
+<div x-show="withdrawDetailSheetOpen" x-cloak x-transition.opacity @click="withdrawDetailSheetOpen = false"
+ aria-hidden="true" class="fixed inset-0 z-[30] bg-black/65 backdrop-blur-sm md:hidden"></div>
+<div x-show="withdrawDetailSheetOpen" x-cloak
+ x-transition:enter="transition ease-out duration-300"
+ x-transition:enter-start="translate-y-full opacity-0"
+ x-transition:enter-end="translate-y-0 opacity-100"
+ x-transition:leave="transition ease-in duration-200"
+ x-transition:leave-start="translate-y-0 opacity-100"
+ x-transition:leave-end="translate-y-full opacity-0"
+ class="fixed inset-x-3 bottom-[calc(78px_+_env(safe-area-inset-bottom))] z-[45] max-h-[80dvh] space-y-4 overflow-y-auto overscroll-contain rounded-2xl border border-[#39332e] bg-[#181715] p-3 shadow-2xl md:!static md:!block md:!max-h-none md:!overflow-visible md:!rounded-none md:!border-0 md:!bg-transparent md:!p-0 md:!shadow-none">
+<div x-show="withdrawDetailSheetOpen" class="sticky top-0 z-10 -mx-3 -mt-3 mb-3 flex items-center justify-between border-b border-[#39332e] bg-[#181715] px-4 py-3 md:hidden">
+<div>
+<h3 class="text-sm font-bold text-[#f5f1eb]">Detail withdraw</h3>
+<p class="mt-1 text-[11px] text-[#958b80]" x-text="(selectedEwallet || '').toUpperCase() + ' · Rp ' + (selectedNominal || 0).toLocaleString('id-ID')"></p>
+</div>
+<button type="button" @click="withdrawDetailSheetOpen = false" aria-label="Tutup form withdraw" class="grid h-9 w-9 place-items-center rounded-full border border-[#39332e] text-lg text-[#c9c0b7]">×</button>
+</div>
 <!-- Input Number & Summary -->
 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-5">
 <!-- Input Form -->
@@ -5686,8 +5700,8 @@ class="relative flex min-h-20 flex-col items-center justify-center rounded-xl bo
 class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] text-xs rounded-xl focus:outline-none focus:border-orange-500 block p-3 font-mono placeholder:text-[#766d63]">
 </div>
 <div>
-<label class="block text-[11px] font-bold text-[#bdb6ad] mb-1">Nama Pemilik (Opsional)</label>
-<input type="text" x-model="ewalletOwner" placeholder="Nama sesuai e-wallet"
+<label class="block text-[11px] font-bold text-[#bdb6ad] mb-1">Nama Pemilik E-Wallet (Wajib diisi)</label>
+<input type="text" x-model="ewalletOwner" required placeholder="Nama sesuai e-wallet"
 class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] text-xs rounded-xl focus:outline-none focus:border-orange-500 block p-3 placeholder:text-[#766d63]">
 </div>
 <div class="bg-orange-500/10 border border-orange-500/20 p-3 text-[11px] leading-5 text-[#d8c9b8] flex items-start gap-2 rounded-xl">
@@ -5733,10 +5747,10 @@ class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] text-xs rounde
 </div>
 <!-- Submit Button -->
 <button @click="processWithdraw('saldo')"
-:disabled="!selectedEwallet || !selectedNominal || !ewalletNumber || ewalletNumber.length < 10 || isSubmittingWithdraw || getBalance() < (selectedNominal + getCurrentFee())"
-class="w-full py-3 border border-[#f97316] rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm
+:disabled="!selectedEwallet || !selectedNominal || !ewalletNumber || ewalletNumber.length < 10 || !ewalletOwner.trim() || isSubmittingWithdraw || getBalance() < (selectedNominal + getCurrentFee())"
+class="sticky bottom-0 z-10 w-full border border-[#f97316] rounded-xl py-3 font-bold text-sm flex items-center justify-center gap-2 shadow-sm
 disabled:border-[#39332e] disabled:bg-[#302d29] disabled:text-[#8c857b] disabled:cursor-not-allowed disabled:shadow-none
-bg-[#f97316] text-[#11100f] hover:bg-[#ea580c]">
+bg-[#f97316] text-[#11100f] hover:bg-[#ea580c] md:static">
 <svg x-show="isSubmittingWithdraw" class="animate-spin h-5 w-5 text-[#11100f]" fill="none" viewBox="0 0 24 24">
 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -5745,22 +5759,11 @@ bg-[#f97316] text-[#11100f] hover:bg-[#ea580c]">
 </button>
 </div>
 </div>
+</div>
 <!-- [WD-V3] TAB CONTENT: SALDO REFERRAL -->
 <div x-show="withdrawSubView === 'request' && withdrawTab === 'referral'" class="space-y-4">
-<!-- Method Toggle -->
-<div class="bg-[#181715] border border-[#39332e] p-4 sm:p-5 rounded-2xl shadow-lg">
-<h3 class="text-xs font-bold text-[#f5f1eb] mb-3 uppercase tracking-wider">Metode Penarikan Bonus</h3>
-<div class="flex flex-wrap gap-1 rounded-xl border border-[#39332e] bg-[#211f1c] p-1">
-<button @click="referralWithdrawMethod = 'ewallet'"
-:class="referralWithdrawMethod === 'ewallet' ? 'border-[#f97316] bg-[#f97316] text-[#11100f]' : 'border-[#39332e] bg-[#1b1917] text-[#c9c0b7] hover:bg-[#2a2723]'"
-class="flex-1 rounded-lg border py-2 text-xs font-bold">E-Wallet (Instan)</button>
-<button @click="referralWithdrawMethod = 'bank'"
-:class="referralWithdrawMethod === 'bank' ? 'border-[#f97316] bg-[#f97316] text-[#11100f]' : 'border-[#39332e] bg-[#1b1917] text-[#c9c0b7] hover:bg-[#2a2723]'"
-class="flex-1 rounded-lg border py-2 text-xs font-bold">Bank Transfer (Manual)</button>
-</div>
-</div>
 <!-- MODE: E-WALLET -->
-<div x-show="referralWithdrawMethod === 'ewallet'" class="space-y-4">
+<div class="space-y-4">
 <!-- E-Wallet Selection Grid (Referral) -->
 <div class="bg-[#181715] border border-[#39332e] p-4 sm:p-5 rounded-2xl shadow-lg">
 <h3 class="text-xs font-bold text-[#f5f1eb] mb-3 uppercase tracking-wider">Pilih E-Wallet Tujuan</h3>
@@ -5842,37 +5845,6 @@ bg-[#f97316] text-[#11100f] hover:bg-[#ea580c]">
 <span x-text="refIsSubmitting ? 'Memproses...' : 'Tarik Bonus Sekarang'"></span>
 </button>
 </div>
-</div>
-<!-- MODE: BANK MANUAL -->
-<div x-show="referralWithdrawMethod === 'bank'" class="bg-[#181715] border border-[#39332e] p-4 sm:p-5 space-y-3 rounded-2xl shadow-lg">
-<h3 class="text-sm font-bold text-[#f5f1eb] flex items-center gap-3"><img src="assets/bank.png" onerror="this.onerror=null; this.src='assets/bank.jpg';" alt="Bank Transfer" class="w-12 h-12 object-contain">FORM WITHDRAW BANK MANUAL</h3>
-<div>
-<label class="block text-xs font-bold text-[#bdb6ad] mb-1">Jumlah Withdraw</label>
-<input type="number" x-model="referralWithdrawAmount" placeholder="Minimal Rp 10.000" class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] rounded-xl px-3 py-3 text-xs font-mono placeholder:text-[#766d63] focus:outline-none focus:border-orange-500">
-<p class="mt-1 text-[10px] font-mono text-[#958b80]" x-text="'Estimasi: ' + formatUsd(Number(referralWithdrawAmount) || 0)"></p>
-</div>
-<div>
-<label class="block text-xs font-bold text-[#bdb6ad] mb-1">Pilih Bank</label>
-<select x-model="referralWithdrawBankName" class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] rounded-xl px-3 py-3 text-xs focus:outline-none focus:border-orange-500">
-<option value="">-- Pilih Bank --</option>
-<option value="BCA">BCA</option>
-<option value="BRI">BRI</option>
-<option value="BNI">BNI</option>
-<option value="Mandiri">Mandiri</option>
-<option value="SeaBank">SeaBank</option>
-</select>
-</div>
-<div>
-<label class="block text-xs font-bold text-[#bdb6ad] mb-1">Nomor Rekening</label>
-<input type="text" x-model="referralWithdrawAccount" class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] rounded-xl px-3 py-3 text-xs font-mono placeholder:text-[#766d63] focus:outline-none focus:border-orange-500">
-</div>
-<div>
-<label class="block text-xs font-bold text-[#bdb6ad] mb-1">Nama Pemilik</label>
-<input type="text" x-model="referralWithdrawAccountName" class="w-full border border-[#39332e] bg-[#121110] text-[#f5f1eb] rounded-xl px-3 py-3 text-xs placeholder:text-[#766d63] focus:outline-none focus:border-orange-500">
-</div>
-<button @click="requestReferralBankWithdraw()" :disabled="refIsSubmitting" class="w-full bg-[#f97316] border border-[#f97316] rounded-xl text-[#11100f] font-bold py-3 hover:bg-[#ea580c] disabled:border-[#39332e] disabled:bg-[#302d29] disabled:text-[#8c857b] shadow-sm">
-<span x-text="refIsSubmitting ? 'Mengirim...' : 'Request Withdraw Manual'"></span>
-</button>
 </div>
 </div>
 </div>
@@ -6080,9 +6052,12 @@ x-transition:enter-end="opacity-100 translate-y-0"
 class="withdraw-history-shell px-4 sm:px-6 lg:px-8 py-6 bg-[#f6f7f3]">
 <div class="max-w-5xl mx-auto space-y-4">
 <div class="flex items-center justify-between mb-2">
+<div class="withdraw-history-brand">
+<img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="withdraw-history-logo">
 <div>
-<p class="withdraw-history-shell__eyebrow">SHOOPYMAIL / REKENING WORKER</p>
+<p class="withdraw-history-shell__eyebrow">TUGASKILAT / REKENING WORKER</p>
 <h2 class="text-xl font-bold tracking-tight">Riwayat Withdraw</h2>
+</div>
 </div>
 <span class="withdraw-history-shell__tag text-[10px] font-mono font-bold tracking-wider">MUTASI TRANSAKSI</span>
 </div>
@@ -6091,23 +6066,23 @@ class="withdraw-history-shell px-4 sm:px-6 lg:px-8 py-6 bg-[#f6f7f3]">
 <div class="w-14 h-14 bg-[#f2f0e5] border border-[#c8c3ad] flex items-center justify-center mx-auto mb-4 text-[#8a866f]">
 <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
 </div>
-<h3 class="text-base font-bold text-[#35362f] mb-1">Belum Ada Riwayat</h3>
-<p class="text-xs text-[#77745f]">Anda belum melakukan penarikan saldo.</p>
+<h3 class="mb-1 text-base font-bold text-[#f5f1eb]">Belum Ada Riwayat</h3>
+<p class="text-xs text-[#958b80]">Anda belum melakukan penarikan saldo.</p>
 </div>
 <!-- Spreadsheet-style mutation table -->
 <div x-show="withdrawHistory && withdrawHistory.length > 0" x-cloak class="withdraw-history-table-wrap overflow-x-auto rounded-sm border border-[#858b7b] bg-white shadow-sm">
 <table class="withdraw-history-table w-full min-w-[920px] border-collapse font-mono text-[11px] text-[#30352d]">
-<thead><tr class="bg-[#404040] text-white uppercase tracking-wide"><th class="border border-[#626262] px-3 py-2 text-center">Tanggal</th><th class="border border-[#626262] px-3 py-2 text-left">Metode / Produk</th><th class="border border-[#626262] px-3 py-2 text-left">Nomor Tujuan</th><th class="border border-[#626262] px-3 py-2 text-right">Nominal</th><th class="border border-[#626262] px-3 py-2 text-right">Fee Admin</th><th class="border border-[#626262] px-3 py-2 text-center">Status</th><th class="border border-[#626262] px-3 py-2 text-center">Aksi</th></tr></thead>
+<thead><tr class="uppercase tracking-wide"><th class="border border-[#626262] px-3 py-2 text-center">Tanggal</th><th class="border border-[#626262] px-3 py-2 text-left">Metode / Produk</th><th class="border border-[#626262] px-3 py-2 text-left">Nomor Tujuan</th><th class="border border-[#626262] px-3 py-2 text-right">Nominal</th><th class="border border-[#626262] px-3 py-2 text-right">Fee Admin</th><th class="border border-[#626262] px-3 py-2 text-center">Status</th><th class="border border-[#626262] px-3 py-2 text-center">Aksi</th></tr></thead>
 <tbody>
 <template x-for="(wd, index) in (withdrawHistory || [])" :key="wd.id || index">
-<tr class="odd:bg-white even:bg-[#f7f7f7] hover:bg-[#fff9dc]">
+<tr class="withdraw-history-row">
 <td class="border border-[#d0d3c8] px-3 py-3 whitespace-nowrap" x-text="wd.created_at ? new Date(wd.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour:'2-digit', minute:'2-digit' }) : '-' "></td>
 <td class="border border-[#d0d3c8] px-3 py-3"><div class="font-bold" x-text="wd.method || 'Transfer Manual'"></div><div class="text-[10px] text-slate-500" x-text="wd.product_code || (wd.type || '-')"></div></td>
 <td class="border border-[#d0d3c8] px-3 py-3" x-text="wd.account_number || wd.customer_number || '-' "></td>
 <td class="border border-[#d0d3c8] px-3 py-3 text-right font-bold whitespace-nowrap" x-text="'Rp ' + (wd.amount || 0).toLocaleString('id-ID')"></td>
 <td class="border border-[#d0d3c8] px-3 py-3 text-right whitespace-nowrap" x-text="'Rp ' + (wd.fee || 0).toLocaleString('id-ID')"></td>
-<td class="border border-[#d0d3c8] px-3 py-3 text-center whitespace-nowrap"><span x-show="wd.worker_display_status === 'pending'" class="inline-block border border-[#c8b878] bg-[#f8f1d8] px-2 py-1 font-bold text-[#796526]">PENDING</span><span x-show="wd.worker_display_status === 'awaiting_otp'" class="inline-block border border-[#c4b27a] bg-[#fff8d9] px-2 py-1 font-bold text-[#76651f]">MENUNGGU OTP</span><span x-show="wd.worker_display_status === 'processing'" class="inline-block border border-[#aab9bd] bg-[#eaf0f1] px-2 py-1 font-bold text-[#4d646c]">DIPROSES / CEK STATUS</span><span x-show="wd.worker_display_status === 'approved' || wd.worker_display_status === 'success'" class="inline-block border border-[#a9b89c] bg-[#edf3e8] px-2 py-1 font-bold text-[#48613f]">SUKSES</span><span x-show="wd.worker_display_status === 'rejected' || wd.worker_display_status === 'failed'" class="inline-block border border-[#cda79f] bg-[#f7e9e6] px-2 py-1 font-bold text-[#864d43]">GAGAL</span></td>
-<td class="border border-[#d0d3c8] px-3 py-3 text-center"><details class="receipt-trigger"><summary class="receipt-open">📜 Lihat Struk</summary><div class="receipt-dialog"><div class="receipt-paper"><div class="text-center border-b-4 border-double border-[#1e3a8a] pb-3"><img src="assets/official-seal.png" onerror="this.onerror=null; this.src='assets/official-seal.jpg';" alt="ShoopyMail official seal" class="mx-auto mb-2 w-[70px] max-w-full h-auto object-contain"><div class="font-bold tracking-widest text-[#1e3a8a]">SHOOPYMAIL</div><h2 class="mt-1 text-sm font-bold">SHOOPYMAIL OFFICIAL WITHDRAWAL SLIP</h2></div><div class="receipt-lines"><div><span>ID Transaksi</span><strong x-text="wd.id || '-' "></strong></div><div><span>Ref ID OkeConnect</span><strong x-text="wd.okeconnect_ref_id || '-' "></strong></div><div><span>Tanggal &amp; Jam</span><strong x-text="wd.created_at ? new Date(wd.created_at).toLocaleString('id-ID') : '-' "></strong></div><div><span>Metode</span><strong x-text="wd.method || '-' "></strong></div><div><span>Nomor Tujuan</span><strong x-text="wd.account_number || wd.customer_number || '-' "></strong></div><div><span>Nominal Bersih</span><strong x-text="'Rp ' + (wd.amount || 0).toLocaleString('id-ID')"></strong></div><div><span>Biaya Admin</span><strong x-text="'Rp ' + (wd.fee || 0).toLocaleString('id-ID')"></strong></div></div><div class="receipt-status" :class="wd.worker_display_status === 'approved' || wd.worker_display_status === 'success' ? 'receipt-status-success' : wd.worker_display_status === 'processing' || wd.worker_display_status === 'awaiting_otp' ? 'receipt-status-processing' : wd.worker_display_status === 'pending' ? 'receipt-status-pending' : 'receipt-status-failed'" x-text="'STATUS: ' + (wd.worker_display_status === 'approved' || wd.worker_display_status === 'success' ? 'SUKSES' : (wd.worker_display_status === 'awaiting_otp' ? 'MENUNGGU OTP' : (wd.worker_display_status === 'processing' ? 'DIPROSES / CEK STATUS' : wd.worker_display_status === 'pending' ? 'PENDING' : 'GAGAL')))"></div><p class="mt-4 text-center text-[10px] text-slate-500">Simpan struk ini sebagai bukti transaksi penarikan Anda.</p><div class="mt-5 flex justify-center gap-2"><button type="button" onclick="window.print()" class="receipt-button">🖨️ Cetak / Simpan Struk PDF</button><button type="button" onclick="this.closest('details').open=false" class="receipt-button">Tutup</button></div></div></div></details></td>
+<td class="border border-[#d0d3c8] px-3 py-3 text-center whitespace-nowrap"><span x-show="wd.worker_display_status === 'pending'" class="withdraw-status-chip withdraw-status-chip--pending inline-block border border-[#c8b878] bg-[#f8f1d8] px-2 py-1 font-bold text-[#796526]">PENDING</span><span x-show="wd.worker_display_status === 'awaiting_otp'" class="withdraw-status-chip withdraw-status-chip--pending inline-block border border-[#c4b27a] bg-[#fff8d9] px-2 py-1 font-bold text-[#76651f]">MENUNGGU OTP</span><span x-show="wd.worker_display_status === 'processing'" class="withdraw-status-chip withdraw-status-chip--processing inline-block border border-[#aab9bd] bg-[#eaf0f1] px-2 py-1 font-bold text-[#4d646c]">DIPROSES / CEK STATUS</span><span x-show="wd.worker_display_status === 'approved' || wd.worker_display_status === 'success'" class="withdraw-status-chip withdraw-status-chip--success inline-block border border-[#a9b89c] bg-[#edf3e8] px-2 py-1 font-bold text-[#48613f]">SUKSES</span><span x-show="wd.worker_display_status === 'rejected' || wd.worker_display_status === 'failed'" class="withdraw-status-chip withdraw-status-chip--failed inline-block border border-[#cda79f] bg-[#f7e9e6] px-2 py-1 font-bold text-[#864d43]">GAGAL</span></td>
+<td class="border border-[#d0d3c8] px-3 py-3 text-center"><details class="receipt-trigger"><summary class="receipt-open">Lihat bukti</summary><div class="receipt-dialog"><div class="receipt-paper"><div class="receipt-brand-header text-center"><img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="mx-auto h-auto max-w-[148px] object-contain"><p class="mt-3 text-[10px] font-bold uppercase tracking-[.16em]">Bukti transaksi</p><h2 class="mt-1">Bukti Penarikan Saldo</h2></div><div class="receipt-featured-amount"><span>Nominal penarikan</span><strong x-text="'Rp ' + (wd.amount || 0).toLocaleString('id-ID')"></strong></div><div class="receipt-lines"><div><span>ID Transaksi</span><strong x-text="wd.id || '-' "></strong></div><div><span>Ref ID OkeConnect</span><strong x-text="wd.okeconnect_ref_id || '-' "></strong></div><div><span>Tanggal &amp; Jam</span><strong x-text="wd.created_at ? new Date(wd.created_at).toLocaleString('id-ID') : '-' "></strong></div><div><span>Metode</span><strong x-text="wd.method || '-' "></strong></div><div><span>Nomor Tujuan</span><strong x-text="wd.account_number || wd.customer_number || '-' "></strong></div><div><span>Biaya Admin</span><strong x-text="'Rp ' + (wd.fee || 0).toLocaleString('id-ID')"></strong></div><div class="receipt-total-row"><span>Total saldo terpotong</span><strong x-text="'Rp ' + ((Number(wd.amount) || 0) + (Number(wd.fee) || 0)).toLocaleString('id-ID')"></strong></div></div><div class="receipt-status" :class="wd.worker_display_status === 'approved' || wd.worker_display_status === 'success' ? 'receipt-status-success' : wd.worker_display_status === 'processing' || wd.worker_display_status === 'awaiting_otp' ? 'receipt-status-processing' : wd.worker_display_status === 'pending' ? 'receipt-status-pending' : 'receipt-status-failed'" x-text="'STATUS: ' + (wd.worker_display_status === 'approved' || wd.worker_display_status === 'success' ? 'SUKSES' : (wd.worker_display_status === 'awaiting_otp' ? 'MENUNGGU OTP' : (wd.worker_display_status === 'processing' ? 'DIPROSES / CEK STATUS' : wd.worker_display_status === 'pending' ? 'PENDING' : 'GAGAL')))"></div><p class="receipt-footnote mt-3 text-center text-[10px] text-slate-500" x-text="wd.worker_display_status === 'rejected' || wd.worker_display_status === 'failed' ? 'Saldo yang gagal akan dikembalikan.' : 'Simpan bukti transaksi ini untuk arsip Anda.'"></p><div class="receipt-actions mt-3 flex justify-center gap-2"><button type="button" onclick="window.print()" class="receipt-button receipt-button--primary">Cetak / Simpan PDF</button><button type="button" onclick="this.closest('details').open=false" class="receipt-button">Tutup</button></div></div></div></details></td>
 </tr>
 </template>
 </tbody></table>
@@ -6138,97 +6113,98 @@ class="referral-page relative max-w-5xl mx-auto space-y-5 px-4 sm:px-6 lg:px-8 p
 <!-- Header & TnC Button -->
 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
 <div>
-<p class="dashboard-kicker">SHOOPYMAIL / GROWTH</p>
-<h2 class="text-xl font-semibold text-gray-900 tracking-tight">Program Referral</h2>
-<p class="text-gray-500 text-sm mt-1 font-medium">Bangun jaringan dan pantau bonus tim kamu dalam satu tempat.</p>
+<p class="dashboard-kicker">TUGASKILAT / REFERRAL</p>
+<h2 class="text-xl font-semibold text-white tracking-tight">Program Referral</h2>
+<p class="text-white/65 text-sm mt-1 font-medium">Ajak teman bergabung dan pantau bonus referral kamu.</p>
 </div>
-<button @click="showReferralTnC = true" class="referral-action text-sm text-gray-800 font-medium flex items-center gap-2 border border-white/80 px-4 py-2.5 rounded-xl hover:bg-white transition bg-white/60 shadow-sm backdrop-blur-xl self-start sm:self-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-800">
+<button @click="showReferralTnC = true" class="referral-action flex items-center gap-2 self-start rounded-xl border border-[#50463c] bg-[#211f1c] px-4 py-2.5 text-sm font-medium text-white/85 shadow-sm backdrop-blur-xl transition hover:bg-[#2a2723] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 sm:self-auto">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
 </svg>
 Syarat & Ketentuan
 </button>
 </div>
-<!-- HERO CARD: PASSIVE INCOME ENGINE -->
-<div class="bg-gradient-to-br from-[#222421] via-[#30322e] to-[#3c3e38] rounded-[24px] shadow-xl overflow-hidden text-white relative border border-white/10">
-<!-- Decorative Circle -->
-<div class="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 rounded-full bg-white opacity-[0.08] blur-3xl"></div>
-<div class="p-6 md:p-8 relative z-10">
-<div class="inline-flex items-center gap-2 bg-white/10 border border-white/20 rounded-full px-3 py-1 mb-4 backdrop-blur-xl">
-<span class="relative flex h-2 w-2">
-<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-40"></span>
-<span class="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
-</span>
-<span class="text-[10px] font-bold uppercase tracking-wider text-white/75">Referral • Passive income</span>
+<!-- REFERRAL BONUS HERO -->
+<div class="relative overflow-hidden rounded-[24px] border border-[#49372a] bg-[#171411] text-white shadow-xl">
+<div class="absolute inset-y-0 right-0 w-1.5 bg-[#f97316]"></div>
+<div class="absolute -right-20 -top-24 h-64 w-64 rounded-full bg-[#f97316]/15 blur-3xl"></div>
+<div class="relative z-10 p-5 sm:p-7 md:p-8">
+<div class="flex flex-wrap items-center justify-between gap-4">
+<img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="h-auto w-32 object-contain sm:w-36">
+<span class="rounded-full border border-[#f97316]/40 bg-[#f97316]/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.14em] text-orange-300">Bonus per akun sukses</span>
 </div>
-<h3 class="text-2xl md:text-3xl font-semibold tracking-tight mb-2">Bangun Jaringan & Cetak Cuan Otomatis</h3>
-<p class="text-white/70 text-sm md:text-base max-w-2xl leading-relaxed mb-6">
-Dapatkan komisi <span class="font-bold text-white">Rp 200</span> dari setiap akun Gmail sukses yang dibuat oleh tim/downline kamu, tanpa memotong gaji mereka sedikitpun.
-</p>
-<!-- Simulation Box -->
-<div class="bg-white/[0.09] backdrop-blur-xl border border-white/15 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[inset_0_1px_rgba(255,255,255,.12)]">
-<div class="flex items-center gap-3">
-<div class="w-10 h-10 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white shadow-lg">
-<svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-</div>
+<div class="mt-6 grid gap-6 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
 <div>
-<div class="text-xs text-white/60 font-medium uppercase tracking-wide">Simulasi pasif income</div>
-<div class="text-sm font-bold text-white">10 Teman × 10 Akun/Hari</div>
+<h3 class="text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Temanmu kerja,<br class="hidden sm:block"> bonusmu bertambah.</h3>
+<p class="mt-3 max-w-2xl text-sm leading-relaxed text-white/75 sm:text-base">
+Setiap 1 akun temanmu yang disetujui setelah batch selesai, kamu mendapat komisi <strong class="text-white">Rp200</strong>. Makin banyak akun sukses yang dijual temanmu ke TugasKilat, makin tebal saldo bonusmu.
+</p>
+</div>
+<div class="rounded-2xl border border-[#ffb06e]/40 bg-[#f97316] p-4 text-[#17110c] shadow-lg shadow-orange-950/20">
+<p class="text-[10px] font-extrabold uppercase tracking-[.14em] text-[#17110c]">Komisi per akun</p>
+<p class="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">Rp200</p>
+<p class="mt-1 text-xs font-semibold text-[#17110c]">Masuk setelah batch selesai</p>
 </div>
 </div>
-<div class="flex items-center gap-2 text-white/60">
-<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
-</div>
-<div class="text-right">
-<div class="text-2xl font-extrabold text-white tracking-tight">Rp 2.000 / Hari</div>
-<div class="text-[10px] text-white/60 font-medium">Tanpa bikin email sendiri</div>
-</div>
+<div class="mt-6 flex flex-col gap-2 border-t border-white/10 pt-4 text-xs font-medium text-white/70 sm:flex-row sm:items-center sm:gap-3">
+<span class="inline-flex items-center gap-2"><span class="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[10px] text-orange-300">1</span>Akun disetujui</span>
+<span class="hidden text-orange-400 sm:inline" aria-hidden="true">→</span>
+<span class="inline-flex items-center gap-2"><span class="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[10px] text-orange-300">2</span>Batch selesai</span>
+<span class="hidden text-orange-400 sm:inline" aria-hidden="true">→</span>
+<span class="inline-flex items-center gap-2"><span class="grid h-5 w-5 place-items-center rounded-full bg-white/10 text-[10px] text-orange-300">3</span>Komisi masuk saldo bonus</span>
 </div>
 </div>
 </div>
 <!-- STATS CARDS (3 WIDGET UTAMA) -->
-<div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
 <!-- Widget 1: Saldo Bonus -->
-<div class="dashboard-card referral-card p-5 backdrop-blur-xl">
+<div class="dashboard-card referral-card border-l-4 border-l-[#f97316] p-4 backdrop-blur-xl sm:p-5">
 <div class="flex items-center justify-between mb-2">
-<div class="referral-stat-label text-xs text-gray-500 uppercase">Saldo Bonus Tersedia</div>
-<div class="w-9 h-9 rounded-xl bg-black/[0.045] border border-black/[0.06] text-gray-800 flex items-center justify-center">
+<div class="referral-stat-label text-[10px] text-gray-500 uppercase sm:text-xs">Saldo Bonus</div>
+<div class="flex h-8 w-8 items-center justify-center rounded-xl border border-orange-200 bg-orange-50 text-orange-700 sm:h-9 sm:w-9">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08-.402 2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
 </div>
 </div>
-<div class="referral-stat-value text-2xl text-gray-900" x-text="saldoBonus.toLocaleString('id-ID')"></div>
-<div class="text-[10px] text-gray-400 mt-1 font-medium">Siap ditarik kapan saja</div>
+<div class="referral-stat-value text-xl text-gray-900 sm:text-2xl" x-text="saldoBonus.toLocaleString('id-ID')"></div>
+<div class="mt-1 text-[10px] font-medium text-gray-500">Tersedia untuk ditarik</div>
 </div>
 <!-- Widget 2: Total Downline -->
-<div class="dashboard-card referral-card p-5 backdrop-blur-xl">
+<div class="dashboard-card referral-card p-4 backdrop-blur-xl sm:p-5">
 <div class="flex items-center justify-between mb-2">
-<div class="referral-stat-label text-xs text-gray-500 uppercase">Total Downline</div>
-<div class="w-9 h-9 rounded-xl bg-black/[0.045] border border-black/[0.06] text-gray-800 flex items-center justify-center">
+<div class="referral-stat-label text-[10px] text-gray-500 uppercase sm:text-xs">Teman Bergabung</div>
+<div class="flex h-8 w-8 items-center justify-center rounded-xl border border-black/[0.06] bg-black/[0.045] text-gray-800 sm:h-9 sm:w-9">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
 </div>
 </div>
-<div class="referral-stat-value text-2xl text-gray-900" x-text="referralDownlines.length"></div>
-<div class="text-[10px] text-gray-400 mt-1 font-medium">Worker terdaftar lewat link kamu</div>
+<div class="referral-stat-value text-xl text-gray-900 sm:text-2xl" x-text="referralDownlines.length"></div>
+<div class="mt-1 text-[10px] font-medium text-gray-500">Mendaftar lewat linkmu</div>
 </div>
 <!-- Widget 3: Total Akun Sukses Tim -->
-<div class="dashboard-card referral-card p-5 backdrop-blur-xl">
+<div class="dashboard-card referral-card col-span-2 p-4 backdrop-blur-xl sm:col-span-1 sm:p-5">
 <div class="flex items-center justify-between mb-2">
-<div class="referral-stat-label text-xs text-gray-500 uppercase">Total Akun Sukses Tim</div>
-<div class="w-9 h-9 rounded-xl bg-black/[0.045] border border-black/[0.06] text-gray-800 flex items-center justify-center">
+<div class="referral-stat-label text-[10px] text-gray-500 uppercase sm:text-xs">Akun Sukses Tim</div>
+<div class="flex h-8 w-8 items-center justify-center rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 sm:h-9 sm:w-9">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
 </div>
 </div>
-<div class="referral-stat-value text-2xl text-gray-900" x-text="referralDownlines.reduce((acc, curr) => acc + (curr.net_success || 0), 0)"></div>
-<div class="text-[10px] text-gray-400 mt-1 font-medium">Akun valid yang diproduksi tim</div>
+<div class="referral-stat-value text-xl text-gray-900 sm:text-2xl" x-text="referralDownlines.reduce((acc, curr) => acc + (curr.net_success || 0), 0)"></div>
+<div class="mt-1 text-[10px] font-medium text-gray-500">Akun yang berhasil disetujui</div>
 </div>
 </div>
 <!-- LINK REFERRAL CARD INTEGRATION -->
 <div class="dashboard-card referral-card p-5 sm:p-6 backdrop-blur-xl">
-<h3 class="text-sm font-medium text-gray-900 tracking-tight mb-1">Link referral kamu</h3>
-<p class="text-xs text-gray-500 mb-4">Bagikan tautan ini untuk mengundang anggota tim baru.</p>
+<div class="mb-4 flex items-start gap-3">
+<div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-700">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 010 5.656l-3.536 3.536a4 4 0 01-5.656-5.656l1.414-1.414m4.122-2.122a4 4 0 010-5.656l3.536-3.536a4 4 0 015.656 5.656l-1.414 1.414m-8.486 1.414l5.656-5.656"></path></svg>
+</div>
+<div>
+<h3 class="text-sm font-bold tracking-tight text-gray-900">Bagikan link referral</h3>
+<p class="mt-1 text-xs text-gray-500">Teman yang mendaftar lewat tautan ini akan tercatat sebagai downline kamu.</p>
+</div>
+</div>
 <div class="flex flex-col sm:flex-row gap-3">
-<div class="referral-link flex-1 min-w-0 bg-white/55 border border-white/90 rounded-xl px-4 py-3 text-xs sm:text-sm text-gray-700 break-all shadow-inner flex items-center" x-text="referralLink || 'Memuat...'"></div>
-<button @click="copyReferralLink()" class="referral-action bg-[#242521] hover:bg-black text-white font-medium px-6 py-3 rounded-xl transition flex items-center justify-center gap-2 whitespace-nowrap shadow-md border border-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-800">
+<div class="referral-link flex min-h-12 flex-1 min-w-0 items-center rounded-xl border border-black/[0.08] bg-black/[0.025] px-4 py-3 text-xs text-gray-700 break-all sm:text-sm" x-text="referralLink || 'Memuat...'"></div>
+<button @click="copyReferralLink()" class="referral-action flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-[#f97316] bg-[#f97316] px-6 py-3 font-bold text-[#17110c] shadow-sm transition hover:bg-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
 </svg>
@@ -6237,13 +6213,13 @@ Salin Link
 </div>
 </div>
 <!-- [WD-V3] REDIRECT TO WITHDRAW TAB FOR BONUS -->
-<div class="dashboard-card referral-card p-6 sm:p-7 text-center backdrop-blur-xl">
-<div class="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-xl bg-black/[0.05] text-gray-800">
+<div class="dashboard-card referral-card flex flex-col items-center p-5 text-center backdrop-blur-xl sm:p-6">
+<div class="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-xl border border-orange-200 bg-orange-50 text-orange-700">
 <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08-.402 2.599-1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
 </div>
-<h3 class="text-lg font-semibold text-gray-900 tracking-tight mb-2">Ingin mencairkan bonus?</h3>
-<p class="text-gray-500 text-sm mb-4">Kelola pencairan bonus referral dari menu withdraw.</p>
-<button @click="switchMenu('withdraw'); withdrawTab='referral'" class="referral-action bg-[#242521] hover:bg-black text-white font-medium px-6 py-3 rounded-xl transition shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-800">
+<h3 class="text-lg font-bold text-gray-900 tracking-tight">Mau tarik bonus?</h3>
+<p class="mb-4 mt-1 text-sm text-gray-500">Saldo bonus referral bisa dikelola dari menu withdraw.</p>
+<button @click="switchMenu('withdraw'); withdrawTab='referral'" class="referral-action rounded-xl border border-[#f97316] bg-[#f97316] px-6 py-3 font-bold text-[#17110c] shadow-sm transition hover:bg-orange-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600">
 Buka Menu Withdraw Bonus
 </button>
 </div>
@@ -6278,7 +6254,12 @@ Buka Menu Withdraw Bonus
 <span class="inline-flex items-center px-2 py-0.5 rounded-lg text-xs font-bold bg-black/[0.045] text-gray-700 border border-black/[0.07]">
 <span x-text="dl.net_success || 0"></span> Akun
 </span>
-<span class="text-xs font-bold text-gray-800 font-mono" x-text="'Rp ' + (dl.earningsAmount || 0).toLocaleString('id-ID')"></span>
+<span class="text-right text-xs font-bold text-gray-900 font-mono" x-text="'Rp ' + (dl.earningsAmount || 0).toLocaleString('id-ID')"></span>
+<span x-show="dl.earningsStatus === 'paid'" class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-bold text-emerald-800">Masuk saldo</span>
+<span x-show="dl.earningsStatus === 'partial'" class="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[9px] font-bold text-amber-800">Sebagian terkunci</span>
+<span x-show="dl.earningsStatus === 'pending'" class="inline-flex rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[9px] font-bold text-orange-800">Menunggu</span>
+<span x-show="dl.earningsStatus === 'locked'" class="inline-flex rounded-full border border-black/[0.08] bg-black/[0.04] px-2 py-0.5 text-[9px] font-bold text-gray-600">Terkunci</span>
+<span x-show="!dl.earningsStatus" class="inline-flex rounded-full border border-black/[0.08] bg-black/[0.04] px-2 py-0.5 text-[9px] font-bold text-gray-600">Menunggu batch</span>
 </div>
 </div>
 <!-- Desktop Row View -->
@@ -6289,7 +6270,8 @@ Buka Menu Withdraw Bonus
 <div class="col-span-2 text-gray-500 font-medium" x-text="dl.created_at ? new Date(dl.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'"></div>
 <div class="col-span-1 font-extrabold text-gray-900" x-text="dl.net_success || 0"></div>
 <div class="col-span-2">
-<span x-show="dl.earningsStatus === 'paid'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.06] text-gray-800 border border-black/[0.08]">Masuk Saldo</span>
+<span x-show="dl.earningsStatus === 'paid'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">Masuk Saldo</span>
+<span x-show="dl.earningsStatus === 'partial'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">Sebagian terkunci</span>
 <span x-show="dl.earningsStatus === 'pending'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 text-gray-700 border border-black/[0.08]">Menunggu</span>
 <span x-show="dl.earningsStatus === 'locked'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.025] text-gray-600 border border-black/[0.06]">Belum Unlock</span>
 <span x-show="!dl.earningsStatus" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.04] text-gray-700 border border-black/[0.07]">Menunggu Batch</span>
@@ -6309,21 +6291,21 @@ Belum ada downline. Bagikan link referral kamu!
 <div class="p-4 md:p-0 space-y-3 md:space-y-0">
 <template x-for="(rw, idx) in (withdrawHistory || []).filter(w => w.type === 'referral')" :key="rw.id || idx">
 <!-- Mobile Card View -->
-<div class="md:hidden bg-white/55 border border-white/90 rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-sm backdrop-blur-xl">
+<div class="flex items-center justify-between gap-3 rounded-xl border border-white/90 bg-white/55 p-3.5 shadow-sm backdrop-blur-xl md:grid md:grid-cols-[minmax(0,1fr)_auto] md:rounded-none md:border-x-0 md:border-t-0 md:border-b-black/[0.06] md:bg-transparent md:px-6 md:py-4 md:shadow-none">
 <div class="min-w-0 flex-1">
 <div class="font-extrabold text-gray-900 font-mono text-base" x-text="'Rp ' + (rw.amount || 0).toLocaleString('id-ID')"></div>
-<div class="text-xs text-gray-500 mt-0.5 font-medium" x-text="rw.method + ' - ' + rw.account_number"></div>
+<div class="text-xs text-gray-500 mt-0.5 font-medium" x-text="(rw.method || 'Metode') + ' - ' + (rw.account_number || '-')"></div>
 <div class="text-[10px] text-gray-400 mt-1 flex items-center gap-1">
 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
 <span x-text="rw.created_at ? new Date(rw.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'"></span>
 </div>
 </div>
 <div class="flex-shrink-0">
-<span x-show="rw.worker_display_status === 'pending'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/70 text-gray-700 border border-black/[0.08]">Pending</span>
+<span x-show="rw.worker_display_status === 'pending'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Pending</span>
 <span x-show="rw.worker_display_status === 'awaiting_otp'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">Menunggu OTP</span>
-<span x-show="rw.worker_display_status === 'approved' || rw.worker_display_status === 'success'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.06] text-gray-800 border border-black/[0.08]">SUKSES</span>
-<span x-show="rw.worker_display_status === 'processing'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.04] text-gray-700 border border-black/[0.07]">Diproses / cek status</span>
-<span x-show="rw.worker_display_status === 'rejected' || rw.worker_display_status === 'failed'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-black/[0.025] text-gray-600 border border-black/[0.06]">Ditolak</span>
+<span x-show="rw.worker_display_status === 'approved' || rw.worker_display_status === 'success'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">SUKSES</span>
+<span x-show="rw.worker_display_status === 'processing'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200">Diproses / cek status</span>
+<span x-show="rw.worker_display_status === 'rejected' || rw.worker_display_status === 'failed'" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200">Ditolak</span>
 </div>
 </div>
 </template>
@@ -6337,65 +6319,65 @@ Belum ada riwayat withdraw bonus.
 <!-- MODAL: Referral Withdraw Sukses -->
 <div x-show="showReferralWithdrawModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
 <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" @click="showReferralWithdrawModal = false"></div>
-<div class="bg-white rounded-xl shadow-2xl z-10 w-full max-w-sm m-4 p-6 text-center border border-gray-200">
-<div class="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 border border-emerald-200">
-<svg class="w-7 h-7 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+<div class="z-10 m-2 w-full max-w-sm rounded-2xl border border-[#49372a] bg-[#171411] p-6 text-center text-[#f5f2ef] shadow-2xl sm:m-4">
+<div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border border-emerald-800 bg-emerald-950">
+<svg class="h-7 w-7 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
 </svg>
 </div>
-<h3 class="text-lg font-extrabold text-gray-900 mb-2 tracking-tight">Request Withdraw Bonus Diterima</h3>
-<p class="text-sm text-gray-600 mb-6 font-medium leading-relaxed">Request penarikan bonus referral dalam proses antrian. Admin akan segera memprosesnya.</p>
-<button @click="showReferralWithdrawModal = false" class="w-full bg-emerald-600 text-white font-bold py-3 rounded-md hover:bg-emerald-700 transition border border-emerald-700">Mengerti</button>
+<h3 class="mb-2 text-lg font-extrabold tracking-tight">Request Withdraw Bonus Diterima</h3>
+<p class="mb-6 text-sm font-medium leading-relaxed text-white/70">Request penarikan bonus referral dalam proses antrian. Admin akan segera memprosesnya.</p>
+<button @click="showReferralWithdrawModal = false" class="w-full rounded-xl border border-[#f97316] bg-[#f97316] py-3 font-bold text-[#17110c] transition hover:bg-orange-300">Mengerti</button>
 </div>
 </div>
 <!-- MODAL: Syarat & Ketentuan Referral -->
 <div x-show="showReferralTnC" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4">
 <div class="absolute inset-0 bg-gray-900/60 backdrop-blur-sm" @click="showReferralTnC = false"></div>
-<div class="bg-white rounded-xl shadow-2xl z-10 w-full max-w-lg m-4 max-h-[85vh] overflow-y-auto border border-gray-200">
-<div class="p-6 border-b border-gray-200 flex justify-between items-center sticky top-0 bg-white rounded-t-xl z-10">
-<h3 class="text-lg font-extrabold text-gray-900 tracking-tight">Syarat & Ketentuan Referral</h3>
-<button @click="showReferralTnC = false" class="text-gray-400 hover:text-gray-900 transition p-1 rounded-md hover:bg-gray-100">
+<div class="z-10 m-2 w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-[#49372a] bg-[#171411] text-[#f5f2ef] shadow-2xl sm:m-4">
+<div class="sticky top-0 z-10 flex items-center justify-between rounded-t-2xl border-b border-white/10 bg-[#171411] p-5 sm:p-6">
+<h3 class="text-lg font-extrabold tracking-tight">Syarat & Ketentuan Referral</h3>
+<button @click="showReferralTnC = false" class="rounded-md p-1 text-white/60 transition hover:bg-white/10 hover:text-white">
 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
 </svg>
 </button>
 </div>
-<div class="p-6 text-sm text-gray-700 space-y-4 font-medium">
+<div class="space-y-4 p-5 text-sm font-medium leading-relaxed text-white/75 sm:p-6">
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">1</span>
-<p>Setiap worker yang mendaftar melalui link referral kamu dan berhasil menyelesaikan batch pertama, kamu berhak mendapatkan <strong class="text-gray-900">bonus Rp 200</strong> per akun sukses.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">1</span>
+<p>Setiap akun downline yang disetujui setelah batch selesai menghasilkan <strong class="text-orange-300">komisi Rp200</strong> untuk kamu.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">2</span>
-<p>Bonus referral akan <strong class="text-gray-900">aktif</strong> setelah downline kamu berhasil menyelesaikan minimal <strong class="text-gray-900">3 akun sukses</strong> (bisa dari batch yang berbeda).</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">2</span>
+<p>Tidak ada syarat minimum jumlah downline atau akun sukses untuk memperoleh komisi.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">3</span>
-<p>Bonus Rp 200 per akun akan masuk saat status worker yang kamu undangan sudah <strong class="text-gray-900">disetujui dan tidak di retur</strong>.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">3</span>
+<p>Pengajuan akun saja belum menghasilkan komisi. Bonus dicatat setelah batch downline selesai.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">4</span>
-<p>Bonus referral masuk ke <strong class="text-gray-900">saldo bonus</strong> (terpisah dari saldo utama) dan bisa ditarik kapan saja tanpa minimal withdraw.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">4</span>
+<p>Bonus referral masuk ke <strong class="text-white">saldo bonus</strong>, terpisah dari saldo utama.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">5</span>
-<p>Bonus diambil dari <strong class="text-gray-900">margin profit admin</strong>, bukan memotong gaji worker. Jadi worker yang kamu undang tetap mendapat gaji penuh.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">5</span>
+<p>Komisi tidak memotong bayaran akun sukses milik downline.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">6</span>
-<p>Akun yang diretur oleh pembeli <strong class="text-gray-900">tidak dihitung</strong> sebagai akun sukses dan tidak menghasilkan bonus referral.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">6</span>
+<p>Akun yang diretur <strong class="text-white">tidak dihitung</strong> sebagai akun sukses dan tidak menghasilkan komisi.</p>
 </div>
 <div class="flex gap-3">
 <span class="flex-shrink-0 w-6 h-6 bg-red-100 border border-red-200 text-red-600 rounded-md flex items-center justify-center text-xs font-bold">!</span>
-<p class="text-red-700"><strong class="text-gray-900">Dilarang menggunakan link referral untuk diri sendiri atau double account.</strong> Jika terdeteksi, tidak ada suspend melainkan <strong class="text-gray-900">seluruh saldo bonus kamu akan dikosongkan</strong>.</p>
+<p class="text-rose-300"><strong class="text-white">Dilarang menggunakan link referral untuk diri sendiri atau double account.</strong> Jika terdeteksi, seluruh saldo bonus dapat dikosongkan.</p>
 </div>
 <div class="flex gap-3">
-<span class="flex-shrink-0 w-6 h-6 bg-gray-900 text-white rounded-md flex items-center justify-center text-xs font-bold">8</span>
-<p>ShoopyMail berhak membatalkan bonus referral jika ditemukan kecurangan atau penyalahgunaan sistem referral.</p>
+<span class="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-[#f97316] text-xs font-bold text-[#17110c]">7</span>
+<p>TugasKilat berhak membatalkan komisi jika ditemukan kecurangan atau penyalahgunaan program referral.</p>
 </div>
 </div>
-<div class="p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
-<button @click="showReferralTnC = false" class="w-full bg-gray-900 text-white font-bold py-3 rounded-md hover:bg-gray-800 transition border border-gray-900">Mengerti</button>
+<div class="rounded-b-2xl border-t border-white/10 p-5 sm:p-6">
+<button @click="showReferralTnC = false" class="w-full rounded-xl border border-[#f97316] bg-[#f97316] py-3 font-bold text-[#17110c] transition hover:bg-orange-300">Mengerti</button>
 </div>
 </div>
 </div>
@@ -6795,14 +6777,16 @@ class="worker-profile">
 </div>
 <div id="withdraw-guard-overlay" aria-hidden="true" class="withdraw-guard-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden p-4">
   <section role="dialog" aria-modal="true" aria-labelledby="withdraw-guard-title" aria-describedby="withdraw-guard-message withdraw-guard-warning" class="withdraw-status-card">
+   <img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" onerror="this.hidden=true; this.nextElementSibling.hidden=false;" class="mx-auto mb-6 h-auto w-36 object-contain">
+   <div hidden class="mb-6 text-xl font-extrabold tracking-tight" aria-label="TugasKilat"><span class="text-[#252a25]">Tugas</span><span class="text-orange-500">Kilat</span></div>
    <div class="withdraw-status-icon is-loading" aria-hidden="true">
     <svg class="withdraw-clock" viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="12" stroke="currentColor" stroke-width="2.3"/><path d="M24 17v7l5 3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
    </div>
-   <h2 id="withdraw-guard-title" class="withdraw-status-title">Memproses penarikan</h2>
-   <p id="withdraw-guard-message" class="withdraw-status-message">Sistem sedang mencatat dan mengirim permintaan withdraw kamu ke server pusat. Mohon tunggu hingga proses selesai dan status transaksi ditampilkan.</p>
+   <h2 id="withdraw-guard-title" class="withdraw-status-title">Pembayaran sedang diproses</h2>
+   <p id="withdraw-guard-message" class="withdraw-status-message">Kode OTP berhasil diverifikasi. Kami sedang meneruskan pembayaran ke OkeConnect. Tetap di aplikasi sampai hasilnya tampil. Biasanya proses selesai dalam 2 menit, tetapi antrean ramai dapat memerlukan waktu lebih lama.</p>
    <div id="withdraw-guard-warning" class="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
-    <p class="text-xs font-extrabold leading-5 text-red-700">TUNGGU KONFIRMASI ANTREAN</p>
-    <p class="mt-1 text-xs leading-5 text-red-700">Tunggu sampai permintaan dikonfirmasi masuk antrean. Setelah itu proses berjalan di server dan dashboard boleh ditutup. Jangan ajukan ulang sebelum status final.</p>
+    <p class="text-xs font-extrabold leading-5 text-red-700">JANGAN TUTUP APLIKASI ATAU AJUKAN ULANG</p>
+    <p class="mt-1 text-xs leading-5 text-red-700">Mohon tunggu popup hasil berhasil atau kendala. Menutup halaman sebelum hasil tampil dapat membuat status belum terlihat di layar.</p>
    </div>
  </section>
 </div>
@@ -6811,6 +6795,7 @@ class="worker-profile">
   <div class="withdraw-status-icon mb-5" aria-hidden="true">
    <svg id="withdraw-outcome-check" class="withdraw-check" viewBox="0 0 48 48" fill="none" hidden><path d="m14 25 7 7 14-16" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
    <svg id="withdraw-outcome-failure" class="withdraw-x" viewBox="0 0 48 48" fill="none" hidden><path d="m17 17 14 14m0-14L17 31" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+   <svg id="withdraw-outcome-pending" class="withdraw-clock" viewBox="0 0 48 48" fill="none" hidden><circle cx="24" cy="24" r="12" stroke="currentColor" stroke-width="2.3"/><path d="M24 17v7l5 3" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </div>
   <h2 id="withdraw-outcome-title" class="withdraw-status-title">Withdraw</h2>
   <p id="withdraw-outcome-message" class="mt-3 text-sm leading-6 text-slate-600" hidden></p>
