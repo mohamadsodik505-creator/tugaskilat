@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f5f2">
-  <title>ShoopyMail — Kerja digital, hasil transparan</title>
-  <meta name="description" content="ShoopyMail adalah portal worker untuk mengelola pekerjaan, memantau hasil, dan melihat pencairan secara transparan.">
+  <meta name="theme-color" content="#0b0b0a">
+  <title>TugasKilat — Kerja digital, hasil transparan</title>
+  <meta name="description" content="TugasKilat adalah portal kerja digital. Kerjakan tugas, kirim hasil untuk QC, lalu pantau status dan saldo di dashboard worker.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -504,6 +504,121 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
       .reveal { opacity: 1; transform: none; }
     }
+
+    :root {
+      color-scheme: dark;
+      --paper: #0b0b0a;
+      --ink: #f5f2ef;
+      --muted: #a7a097;
+      --line: rgba(255, 255, 255, .12);
+    }
+    body {
+      background:
+        radial-gradient(ellipse at 82% 12%, rgba(249, 115, 22, .13), transparent 34rem),
+        radial-gradient(ellipse at 12% 78%, rgba(249, 115, 22, .06), transparent 30rem),
+        var(--paper);
+      color: var(--ink);
+    }
+    button:focus-visible, a:focus-visible { outline-color: #fb923c; }
+    .welcome-screen { background: rgba(7, 7, 6, .76); }
+    .welcome-content {
+      border-color: rgba(255, 255, 255, .1);
+      background: linear-gradient(145deg, rgba(34, 32, 29, .98), rgba(17, 16, 15, .97));
+      box-shadow: 0 30px 90px rgba(0, 0, 0, .48), inset 0 1px rgba(255, 255, 255, .08);
+    }
+    .welcome-content::before { background: linear-gradient(180deg, rgba(249, 115, 22, .16), transparent); }
+    .welcome-content::after { border-color: rgba(255, 255, 255, .06); }
+    .welcome-mark {
+      border-color: rgba(251, 146, 60, .28);
+      background: linear-gradient(145deg, #30251d, #171513);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .08);
+    }
+    .welcome-kicker { color: #fb923c; }
+    .welcome-title span { color: #fb923c; }
+    .welcome-description { color: #b6aea5; }
+    .welcome-rule { background: rgba(251, 146, 60, .55); }
+    .site-header {
+      border-color: rgba(255, 255, 255, .1);
+      background: linear-gradient(130deg, rgba(32, 30, 27, .94), rgba(20, 19, 17, .88) 48%, rgba(16, 16, 15, .94));
+      box-shadow: 0 14px 42px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .08);
+    }
+    .brand-logo { display: block; width: 154px; height: auto; object-fit: contain; }
+    .nav-links a { color: #c4bcb2; }
+    .nav-links a:hover { color: #fb923c; }
+    .button-quiet { border-color: var(--line); background: rgba(255, 255, 255, .04); color: #e5ddd3; }
+    .button-quiet:hover { border-color: rgba(251, 146, 60, .4); background: rgba(249, 115, 22, .1); }
+    .button-dark { background: #f97316; color: #1a110c; box-shadow: 0 5px 16px rgba(249, 115, 22, .2); }
+    .button-dark:hover { background: #fb923c; box-shadow: 0 8px 20px rgba(249, 115, 22, .25); }
+    .button-light { border-color: rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .04); color: #f5f2ef; box-shadow: inset 0 1px rgba(255, 255, 255, .04); }
+    .button-light:hover { border-color: rgba(251, 146, 60, .4); background: rgba(249, 115, 22, .1); }
+    .hero-scene { color: #fb923c; opacity: .16; }
+    .hero::before { background: radial-gradient(ellipse at 38% 38%, rgba(249, 115, 22, .16), rgba(226, 91, 4, .06) 46%, rgba(11, 11, 10, 0) 72%); }
+    .eyebrow { color: #fb923c; }
+    .eyebrow-mark { background: #f97316; box-shadow: 0 0 0 4px rgba(249, 115, 22, .14); }
+    .hero h1 .soft { color: #fb923c; }
+    .hero-lede { color: #b6aea5; }
+    .hero-footnote { color: #a7a097; }
+    .hero-footnote svg { color: #fb923c; }
+    .orbital {
+      border-color: rgba(251, 146, 60, .16);
+      background: radial-gradient(circle at 34% 25%, rgba(249, 115, 22, .12), rgba(35, 25, 18, .38) 46%, rgba(11, 11, 10, .08) 72%);
+      box-shadow: inset 0 1px 14px rgba(249, 115, 22, .08), 0 24px 80px rgba(0, 0, 0, .24);
+    }
+    .orbital::before, .orbital::after { border-color: rgba(255, 255, 255, .07); }
+    .stat-glass {
+      border-color: rgba(255, 255, 255, .12);
+      background: linear-gradient(145deg, rgba(34, 32, 29, .96), rgba(17, 16, 15, .9));
+      box-shadow: 0 26px 70px rgba(0, 0, 0, .42), inset 0 1px rgba(255, 255, 255, .08);
+    }
+    .hero-visual:hover .stat-glass { box-shadow: 0 34px 84px rgba(0, 0, 0, .5), inset 0 1px rgba(255, 255, 255, .08); }
+    .live-badge { border-color: rgba(255, 255, 255, .12); color: #b6aea5; }
+    .live-dot { background: #fb923c; box-shadow: 0 0 0 3px rgba(249, 115, 22, .14); }
+    .stat-main { border-color: rgba(255, 255, 255, .1); background: rgba(0, 0, 0, .2); }
+    .stat-label { color: #aaa39a; }
+    .stat-label svg { color: #fb923c; }
+    .stat-caption { color: #a7a097; }
+    .stat-mini { border-top-color: rgba(255, 255, 255, .12); }
+    .float-note { border-color: rgba(255, 255, 255, .12); background: rgba(28, 26, 23, .88); box-shadow: 0 12px 30px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .06); }
+    .float-note svg { color: #fb923c; }
+    .float-note span { color: #b6aea5; }
+    .float-note strong { color: #f5f2ef; }
+    .trust-strip { border-color: rgba(255, 255, 255, .1); background: rgba(18, 17, 15, .78); box-shadow: inset 0 1px rgba(255, 255, 255, .04), inset 0 -1px rgba(255, 255, 255, .03); }
+    .trust-note, .section-kicker { color: #fb923c; }
+    .trust-items { color: #ded7cf; }
+    .trust-items span { border-color: rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .035); box-shadow: inset 0 1px rgba(255, 255, 255, .05); }
+    .trust-items span:hover { background: rgba(249, 115, 22, .1); box-shadow: 0 8px 18px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .06); }
+    .trust-items svg { color: #fb923c; }
+    .section-heading > p { color: #aaa39a; }
+    .humanity-preview-card { border-color: rgba(255, 255, 255, .12); background: linear-gradient(145deg, rgba(34, 32, 29, .9), rgba(17, 16, 15, .85)); box-shadow: 0 16px 42px rgba(0, 0, 0, .25), inset 0 1px rgba(255, 255, 255, .06); }
+    .humanity-preview-card:hover { box-shadow: 0 22px 48px rgba(0, 0, 0, .34), inset 0 1px rgba(255, 255, 255, .08); }
+    .humanity-preview-card__image-wrap { background: #171513; }
+    .humanity-preview-card__image-fallback, .humanity-preview-card__meta { color: #a7a097; }
+    .humanity-preview-card__title { color: #f5f2ef; }
+    .humanity-preview-card__caption { color: #b6aea5; }
+    .humanity-preview-card__link { color: #fb923c; }
+    .humanity-preview-state { border-color: rgba(255, 255, 255, .1); background: rgba(255, 255, 255, .035); color: #b6aea5; }
+    .step-card {
+      border-color: rgba(255, 255, 255, .1);
+      background: radial-gradient(circle at 100% 0%, rgba(249, 115, 22, .1), transparent 46%), rgba(25, 23, 21, .76);
+      box-shadow: inset 0 1px rgba(255, 255, 255, .05);
+    }
+    .step-card:hover { background: radial-gradient(circle at 100% 0%, rgba(249, 115, 22, .15), transparent 54%), rgba(32, 28, 24, .95); box-shadow: 0 18px 38px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .06); }
+    .step-number, .step-card p { color: #aaa39a; }
+    .step-icon { border-color: rgba(251, 146, 60, .2); background: linear-gradient(145deg, rgba(249, 115, 22, .12), rgba(23, 21, 19, .9)); box-shadow: inset 0 1px rgba(255, 255, 255, .06), 0 4px 12px rgba(0, 0, 0, .2); color: #fb923c; }
+    .step-card:hover .step-icon { box-shadow: 0 8px 18px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .08); }
+    .manifesto-panel { border-color: rgba(251, 146, 60, .18); background: radial-gradient(ellipse at 84% 8%, rgba(249, 115, 22, .16), transparent 25rem), linear-gradient(128deg, #17120e, #22170f 62%, #17110d); box-shadow: 0 24px 60px rgba(0, 0, 0, .36); }
+    .manifesto-panel::after { border-color: rgba(251, 146, 60, .15); box-shadow: 0 0 0 45px rgba(249, 115, 22, .025), 0 0 0 90px rgba(249, 115, 22, .018); }
+    .manifesto .section-kicker { color: #fb923c; }
+    .footer-copy { color: #a7a097; }
+    .footer-links a { color: #c4bcb2; }
+    .footer-links a:hover { color: #fb923c; }
+    @media (max-width: 600px) {
+      .brand-logo { width: 132px; }
+    }
+    @media (max-width: 360px) {
+      .brand-logo { width: 110px; }
+      .nav-actions .button { padding-inline: 8px; }
+    }
   </style>
 </head>
 <body class="intro-active">
@@ -525,8 +640,8 @@
             <path d="M31 62c-4 4-6 10-7 18m37-18c4 4 6 10 7 18" fill="none" stroke="#555750" stroke-width="2.5" stroke-linecap="round"></path>
           </svg>
         </span>
-        <p class="welcome-kicker">ShoopyMail / Worker platform</p>
-        <h1 class="welcome-title">Selamat datang<br><span>di ShoopyMail.</span></h1>
+        <p class="welcome-kicker">TugasKilat / Worker platform</p>
+        <h1 class="welcome-title">Selamat datang<br><span>di TugasKilat.</span></h1>
         <span class="welcome-rule" aria-hidden="true"></span>
       </div>
       <div class="welcome-scene" id="welcome-tagline">
@@ -534,18 +649,15 @@
           <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="m4 7 8 6 8-6"></path><path d="M8 16h4"></path></svg>
         </span>
         <p class="welcome-kicker">Kerja digital, hasil nyata</p>
-        <h2 class="welcome-title">Cari cuan.<br><span>Pantau dengan jelas.</span></h2>
-        <p class="welcome-description">Semua aktivitas dan hasil kerja kamu, dalam satu tempat.</p>
+        <h2 class="welcome-title">Kerjakan tugas.<br><span>Pantau hasilnya.</span></h2>
+        <p class="welcome-description">Kirim hasil untuk QC dan pantau saldo dalam satu dashboard.</p>
       </div>
     </div>
   </div>
   <header class="site-header">
     <div class="nav-inner">
-      <a class="brand" href="index.html" aria-label="ShoopyMail — beranda">
-        <span class="brand-mark" aria-hidden="true">
-          <svg class="icon" viewBox="0 0 24 24"><path d="M4 7.5 12 13l8-5.5"></path><rect x="3" y="5" width="18" height="14" rx="3"></rect></svg>
-        </span>
-        <span class="brand-copy"><span class="brand-name">Shoopy<span>Mail</span></span><span class="brand-caption">worker platform</span></span>
+      <a class="brand" href="index.html" aria-label="TugasKilat — beranda">
+        <img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="brand-logo">
       </a>
       <nav class="nav-links" aria-label="Navigasi utama">
         <a href="#humanity">Dokumentasi</a>
@@ -554,7 +666,7 @@
       </nav>
       <div class="nav-actions">
         <a class="button button-quiet" href="login.html">Masuk</a>
-        <a class="button button-dark" href="daftar.html">Gabung <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+        <a class="button button-dark" href="daftar.html">Daftar <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
       </div>
     </div>
   </header>
@@ -648,19 +760,19 @@
       </div>
       <div class="hero-copy">
         <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> Ruang kerja digital, dibuat lebih jelas</p>
-        <h1>Kerja rapi.<br><span class="soft">Hasil transparan.</span></h1>
-        <p class="hero-lede">ShoopyMail membantu worker mengelola pekerjaan, memantau peninjauan, dan melihat hasil dalam satu portal yang sederhana.</p>
+        <h1>Tugas digital.<br><span class="soft">Hasil jelas.</span></h1>
+        <p class="hero-lede">Di TugasKilat, worker mengerjakan tugas yang tersedia, mengirim hasil untuk QC, lalu melihat status dan saldo di dashboard.</p>
         <div class="hero-actions">
-          <a class="button button-dark" href="daftar.html">Mulai sebagai worker <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
-          <a class="button button-light" href="#cara-kerja">Kenali alurnya</a>
+          <a class="button button-dark" href="daftar.html">Daftar sebagai worker <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+          <a class="button button-light" href="#cara-kerja">Lihat cara kerja</a>
         </div>
         <p class="hero-footnote">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>
-          Pantau status dan saldo langsung dari dashboard worker.
+          Hasil yang disetujui dihitung setelah batch selesai.
         </p>
       </div>
 
-      <div class="hero-visual" aria-label="Statistik ShoopyMail">
+      <div class="hero-visual" aria-label="Statistik TugasKilat">
         <div class="orbital" aria-hidden="true"></div>
         <div class="float-note float-one">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17 9 12l3 3 7-8"></path><path d="M14 7h5v5"></path></svg>
@@ -668,8 +780,8 @@
         </div>
         <div class="stat-glass">
           <div class="stat-card-head">
-            <p class="stat-card-title">ShoopyMail / Community</p>
-            <span class="live-badge"><span class="live-dot" aria-hidden="true"></span> LIVE DATA</span>
+            <p class="stat-card-title">TugasKilat / Komunitas</p>
+            <span class="live-badge"><span class="live-dot" aria-hidden="true"></span> DIPERBARUI BERKALA</span>
           </div>
           <div class="stat-main">
             <span class="stat-label">
@@ -677,7 +789,7 @@
               Jumlah worker
             </span>
             <strong class="stat-value" id="worker-count" aria-live="polite">—</strong>
-            <p class="stat-caption">Worker terdaftar di ShoopyMail</p>
+            <p class="stat-caption">Worker terdaftar di TugasKilat</p>
           </div>
           <div class="stat-split">
             <div class="stat-mini">
@@ -690,7 +802,7 @@
             <div class="stat-mini">
               <span class="stat-label">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h5"></path><path d="m8 17 2 2 4-4"></path></svg>
-                Akun terkirim
+                Hasil dikirim
               </span>
               <strong class="stat-value" id="account-count" aria-live="polite">—</strong>
             </div>
@@ -717,10 +829,10 @@
     <section class="section page-shell humanity-preview" id="humanity" aria-labelledby="humanity-preview-title">
       <div class="section-heading reveal">
         <div>
-          <p class="section-kicker">ShoopyMail for Humanity</p>
+          <p class="section-kicker">TugasKilat berbagi</p>
           <h2 id="humanity-preview-title">Dokumentasi bantuan sosial.</h2>
         </div>
-        <p>Sorotan kegiatan bantuan sosial ShoopyMail. Dua dokumentasi terbaru dapat dilihat tanpa perlu membuat akun.</p>
+        <p>Dokumentasi kegiatan sosial TugasKilat. Sorotan terbaru dapat dilihat tanpa perlu membuat akun.</p>
       </div>
       <div class="humanity-preview-grid" id="humanity-highlights" aria-live="polite" aria-busy="true" hidden></div>
       <p class="humanity-preview-state" id="humanity-highlights-state" role="status">Memuat dokumentasi terbaru...</p>
@@ -729,10 +841,10 @@
     <section class="section page-shell" id="cara-kerja">
       <div class="section-heading reveal">
         <div>
-          <p class="section-kicker">01 / Alur kerja</p>
-          <h2>Semua yang penting,<br>tanpa langkah berbelit.</h2>
+          <p class="section-kicker">01 / Cara kerja</p>
+          <h2>Dari daftar sampai pembayaran,<br>alur kerja terlihat jelas.</h2>
         </div>
-        <p>Dari menyiapkan akun sampai memantau hasil, setiap tahap punya status yang bisa dilihat di dashboard.</p>
+        <p>Ikuti tugas yang tersedia, kirim hasil untuk QC, lalu pantau keputusan dan saldo melalui dashboard.</p>
       </div>
       <div class="steps-grid">
         <article class="step-card reveal">
@@ -740,24 +852,24 @@
             <span class="step-number">STEP / 01</span>
             <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"></path><path d="M19 5v5M16.5 7.5h5"></path></svg></span>
           </div>
-          <h3>Buat akun worker</h3>
-          <p>Daftar dengan informasi yang dapat dihubungi, lalu masuk ke portal worker.</p>
+          <h3>Daftar sebagai worker</h3>
+          <p>Buat akun dengan informasi yang aktif, lalu masuk ke dashboard TugasKilat.</p>
         </article>
         <article class="step-card reveal">
           <div class="step-top">
             <span class="step-number">STEP / 02</span>
             <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h6"></path><path d="m8 17 2 2 4-4"></path></svg></span>
           </div>
-          <h3>Kirim dan pantau</h3>
-          <p>Ikuti ketentuan yang aktif, kirim pekerjaan, dan pantau status peninjauan.</p>
+          <h3>Kerjakan dan kirim hasil</h3>
+          <p>Ikuti instruksi tugas yang tersedia, kirim hasil, dan pantau status pemeriksaan QC.</p>
         </article>
         <article class="step-card reveal">
           <div class="step-top">
             <span class="step-number">STEP / 03</span>
             <span class="step-icon"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2"></rect><path d="M3.5 10h17M7.5 15h3"></path><path d="M16 4v4"></path></svg></span>
           </div>
-          <h3>Kelola hasil</h3>
-          <p>Lihat riwayat, saldo, dan informasi penarikan melalui dashboard pribadi.</p>
+          <h3>QC dan pembayaran</h3>
+          <p>Hasil yang disetujui dihitung setelah batch selesai. Pantau saldo dan penarikan di dashboard.</p>
         </article>
       </div>
     </section>
@@ -766,7 +878,7 @@
       <div class="manifesto-panel reveal">
         <div class="manifesto-copy">
           <p class="section-kicker">02 / Mulai dari sini</p>
-          <h2>Ruang kerja yang tenang. Informasi yang terang.</h2>
+          <h2>Siap mulai? Kerja dan hasilnya bisa dipantau.</h2>
         </div>
         <div class="manifesto-action">
           <a class="button button-light" href="daftar.html">Buat akun worker <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
@@ -777,7 +889,7 @@
 
   <footer class="site-footer">
     <div class="footer-inner page-shell">
-      <p class="footer-copy">&copy; <span id="current-year">2026</span> ShoopyMail. Dibuat untuk kerja yang lebih jelas.</p>
+      <p class="footer-copy">&copy; <span id="current-year">2026</span> TugasKilat. Kerja digital, hasil transparan.</p>
       <nav class="footer-links" aria-label="Tautan footer">
         <a href="login.html">Masuk</a>
         <a href="daftar.html">Daftar</a>
@@ -801,8 +913,8 @@
       window.setTimeout(() => {
         welcomeGreeting.classList.remove('is-active');
         welcomeTagline.classList.add('is-active');
-      }, 2000);
-      window.setTimeout(finishWelcome, 4000);
+      }, 350);
+      window.setTimeout(finishWelcome, 900);
     }
 
     const statsEndpoint = '/.netlify/functions/public-stats';
@@ -917,7 +1029,7 @@
       if (typeof post.caption === 'string' && post.caption.trim()) {
         const caption = document.createElement('p');
         caption.className = 'humanity-preview-card__caption';
-        caption.textContent = post.caption;
+        caption.textContent = post.caption.replace(/ShoopyMail/gi, 'TugasKilat');
         body.appendChild(caption);
       }
 
