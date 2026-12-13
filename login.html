@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Masuk ke dashboard ShoopyMail.">
-  <title>ShoopyMail - Masuk</title>
+  <meta name="description" content="Masuk ke dashboard TugasKilat.">
+  <title>TugasKilat - Masuk</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      color-scheme: light;
-      --paper: #f5f5f2;
-      --ink: #171816;
-      --muted: #747671;
-      --line: rgba(25, 27, 24, .12);
+      color-scheme: dark;
+      --paper: #0b0b0a;
+      --ink: #f5f2ef;
+      --muted: #a7a097;
+      --line: rgba(255, 255, 255, .12);
       --sans: "DM Sans", Arial, sans-serif;
       --display: "Manrope", "DM Sans", Arial, sans-serif;
       --mono: "DM Mono", Consolas, monospace;
@@ -34,13 +34,13 @@
       margin: 0;
       overflow-x: hidden;
       background:
-        radial-gradient(ellipse at 82% 12%, rgba(255, 255, 255, .95), transparent 34rem),
-        radial-gradient(ellipse at 12% 78%, rgba(222, 224, 218, .4), transparent 30rem),
+        radial-gradient(ellipse at 82% 12%, rgba(249, 115, 22, .13), transparent 34rem),
+        radial-gradient(ellipse at 12% 78%, rgba(249, 115, 22, .06), transparent 30rem),
         var(--paper);
       -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; }
-    a:focus-visible, button:focus-visible { outline: 2px solid #171816; outline-offset: 4px; }
+    a:focus-visible, button:focus-visible { outline: 2px solid #fb923c; outline-offset: 4px; }
     .icon { display: inline-block; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.7; }
     .page-shell {
       display: flex;
@@ -59,11 +59,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 18px;
-      border: 1px solid rgba(255, 255, 255, .84);
+      border: 1px solid rgba(255, 255, 255, .1);
       border-radius: 20px;
       padding: 0 20px;
-      background: linear-gradient(130deg, rgba(255, 255, 255, .78), rgba(255, 255, 255, .38) 48%, rgba(244, 245, 241, .56));
-      box-shadow: 0 14px 42px rgba(24, 25, 22, .08), inset 0 1px rgba(255, 255, 255, .98), inset 0 -1px rgba(255, 255, 255, .38);
+      background: linear-gradient(130deg, rgba(32, 30, 27, .94), rgba(20, 19, 17, .88) 48%, rgba(16, 16, 15, .94));
+      box-shadow: 0 14px 42px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 255, 255, .08);
       backdrop-filter: blur(28px) saturate(180%);
       -webkit-backdrop-filter: blur(28px) saturate(180%);
     }
@@ -74,21 +74,7 @@
       color: var(--ink);
       text-decoration: none;
     }
-    .brand-mark {
-      display: grid;
-      width: 36px;
-      height: 36px;
-      place-items: center;
-      border: 1px solid rgba(255, 255, 255, .9);
-      border-radius: 13px;
-      background: linear-gradient(145deg, #fff, #dfe0dc);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, .08), inset 0 1px #fff;
-    }
-    .brand-mark svg { width: 19px; height: 19px; }
-    .brand-copy { display: grid; gap: 5px; }
-    .brand-name { font: 800 17px/1 var(--display); letter-spacing: -.8px; }
-    .brand-name span { font-weight: 500; }
-    .brand-caption { color: var(--muted); font: 9px/1 var(--mono); letter-spacing: .11em; text-transform: uppercase; }
+    .brand-logo { display: block; width: 154px; height: auto; object-fit: contain; }
     .header-links { display: flex; align-items: center; gap: 8px; }
     .header-links a {
       display: inline-flex;
@@ -98,13 +84,13 @@
       border: 1px solid transparent;
       border-radius: 12px;
       padding: 0 15px;
-      color: #565853;
+      color: #c4bcb2;
       font-size: 12px;
       text-decoration: none;
       transition: transform .22s var(--ease), background .22s ease, border-color .22s ease;
     }
-    .header-links a:hover { transform: translateY(-1px); border-color: var(--line); background: rgba(255, 255, 255, .7); }
-    .header-links a[aria-current="page"] { border-color: var(--line); background: rgba(255, 255, 255, .62); color: var(--ink); }
+    .header-links a:hover { transform: translateY(-1px); border-color: rgba(251, 146, 60, .4); background: rgba(249, 115, 22, .1); color: #fff; }
+    .header-links a[aria-current="page"] { border-color: rgba(251, 146, 60, .35); background: #f97316; color: #1a110c; font-weight: 700; }
     .content {
       display: grid;
       flex: 1;
@@ -121,15 +107,15 @@
       left: -105px;
       width: 410px;
       height: 410px;
-      border: 1px solid rgba(25, 27, 24, .07);
+      border: 1px solid rgba(251, 146, 60, .14);
       border-radius: 50%;
-      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .82), rgba(232, 233, 229, .2) 58%, transparent 72%);
-      box-shadow: inset 0 1px 18px rgba(255, 255, 255, .75), 0 22px 70px rgba(34, 35, 31, .035);
+      background: radial-gradient(circle at 35% 30%, rgba(249, 115, 22, .12), rgba(232, 93, 4, .04) 58%, transparent 72%);
+      box-shadow: inset 0 1px 18px rgba(249, 115, 22, .08), 0 22px 70px rgba(0, 0, 0, .18);
       content: "";
       pointer-events: none;
     }
-    .intro-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 21px; color: #62645e; font: 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-    .intro-kicker::before { width: 7px; height: 7px; border-radius: 50%; background: #252623; box-shadow: 0 0 0 4px rgba(30, 31, 28, .08); content: ""; }
+    .intro-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 21px; color: #fb923c; font: 10px/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+    .intro-kicker::before { width: 7px; height: 7px; border-radius: 50%; background: #f97316; box-shadow: 0 0 0 4px rgba(249, 115, 22, .14); content: ""; }
     .intro h1 {
       max-width: 620px;
       margin: 0 0 20px;
@@ -137,11 +123,11 @@
       font: 600 clamp(48px, 6vw, 76px)/.99 var(--display);
       letter-spacing: -.075em;
     }
-    .intro h1 span { color: #777972; }
+    .intro h1 span { color: #fb923c; }
     .intro p {
       max-width: 455px;
       margin: 0;
-      color: #696b65;
+      color: #b6aea5;
       font-size: 14px;
       line-height: 1.8;
     }
@@ -149,19 +135,19 @@
       display: grid;
       gap: 13px;
       margin-top: 30px;
-      color: #565852;
+      color: #d3ccc3;
       font-size: 12px;
       line-height: 1.5;
     }
     .intro-points span { display: flex; align-items: center; gap: 11px; }
-    .intro-points svg { width: 17px; height: 17px; color: #555750; }
+    .intro-points svg { width: 17px; height: 17px; color: #fb923c; }
     .mobile-login-cta { display: none; }
     .login-worker-scene {
       width: min(460px, 100%);
       aspect-ratio: 620 / 500;
       margin-top: 20px;
-      color: #242521;
-      opacity: .3;
+      color: #fb923c;
+      opacity: .24;
       pointer-events: none;
     }
     .login-worker-scene svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -184,50 +170,52 @@
       flex-wrap: wrap;
       gap: 7px 12px;
       margin-top: auto;
-      border-top: 1px solid rgba(25, 27, 24, .08);
+      border-top: 1px solid rgba(255, 255, 255, .1);
       padding: 13px 8px 9px;
-      color: #73756e;
+      color: #918a80;
       font: 9px/1.6 var(--mono);
       letter-spacing: .04em;
     }
-    .trust-strip strong { color: #4b4d47; font-weight: 500; }
+    .trust-strip strong { color: #f0e8df; font-weight: 500; }
     .login-card {
       position: relative;
       width: 100%;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, .88);
+      border: 1px solid #39332e;
       border-radius: 26px;
-      background: linear-gradient(145deg, rgba(255, 255, 255, .82), rgba(255, 255, 255, .55) 54%, rgba(248, 248, 246, .72));
-      box-shadow: 0 28px 75px rgba(28, 29, 26, .1), inset 0 1px rgba(255, 255, 255, .98);
+      background: linear-gradient(145deg, rgba(34, 32, 29, .98), rgba(23, 21, 19, .98) 54%, rgba(17, 16, 15, .98));
+      box-shadow: 0 28px 75px rgba(0, 0, 0, .42), inset 0 1px rgba(255, 255, 255, .06);
       backdrop-filter: blur(24px) saturate(155%);
       -webkit-backdrop-filter: blur(24px) saturate(155%);
       animation: card-enter .75s .12s var(--ease) both;
     }
     .login-close { display: none; }
-    .login-card::before { position: absolute; top: -115px; right: -100px; width: 250px; height: 210px; border-radius: 50%; background: rgba(255,255,255,.52); filter: blur(16px); content: ""; pointer-events: none; }
+    .login-card::before { position: absolute; top: -115px; right: -100px; width: 250px; height: 210px; border-radius: 50%; background: rgba(249,115,22,.11); filter: blur(28px); content: ""; pointer-events: none; }
     .card-heading {
       position: relative;
       padding: 30px 30px 18px;
     }
-    .card-kicker { margin: 0 0 12px; color: #777972; font: 9px/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
+    .card-kicker { margin: 0 0 12px; color: #fb923c; font: 9px/1.4 var(--mono); letter-spacing: .13em; text-transform: uppercase; }
     .card-heading h2 {
       margin: 0;
-      color: var(--ink);
+      color: #fff;
       font: 600 30px/1.1 var(--display);
       letter-spacing: -.05em;
     }
     .card-heading p {
       margin: 9px 0 0;
-      color: #696b65;
+      color: #aaa39a;
       font-size: 12px;
       line-height: 1.6;
     }
     #login-form { position: relative; padding: 8px 30px 19px; }
+    .recovery-form { position: relative; padding: 8px 30px 19px; }
+    #login-card [hidden] { display: none !important; }
     .field { display: block; margin-top: 17px; }
     .field span {
       display: block;
       margin-bottom: 8px;
-      color: #454741;
+      color: #d8d0c7;
       font-size: 11px;
       font-weight: 600;
     }
@@ -235,28 +223,37 @@
       display: block;
       width: 100%;
       min-height: 49px;
-      border: 1px solid rgba(31, 32, 29, .13);
+      border: 1px solid #403a34;
       border-radius: 13px;
       padding: 0 14px;
-      background: rgba(255, 255, 255, .68);
-      color: var(--ink);
+      background: #10100f;
+      color: #f5f2ef;
       font: 13px/1 var(--sans);
       transition: border-color .2s ease, background .2s ease, box-shadow .2s ease, transform .2s var(--ease);
     }
-    .field input:hover { border-color: rgba(31, 32, 29, .25); }
-    .field input:focus { border-color: rgba(31, 32, 29, .42); background: #fff; box-shadow: 0 0 0 4px rgba(31, 32, 29, .06); }
+    .field input:hover { border-color: #695b4d; }
+    .field input:focus { border-color: #fb923c; background: #141210; box-shadow: 0 0 0 4px rgba(249, 115, 22, .14); outline: none; }
     .login-message {
       margin: 14px 0 0;
-      border: 1px solid rgba(164, 64, 64, .2);
+      border: 1px solid rgba(248, 113, 113, .32);
       border-radius: 12px;
       padding: 11px 12px;
-      background: rgba(255, 244, 244, .88);
-      color: #8b3030;
+      background: rgba(127, 29, 29, .2);
+      color: #fecaca;
       font-size: 12px;
       line-height: 1.5;
     }
     .login-message.hidden { display: none; }
     .login-message:empty { display: none; }
+    .login-message--success { border-color: rgba(74, 222, 128, .28); background: rgba(20, 83, 45, .22); color: #bbf7d0; }
+    .forgot-password-row { display: flex; justify-content: flex-end; margin: 11px 0 0; }
+    .text-button { border: 0; padding: 3px 0; background: transparent; color: #fb923c; font: 600 11px/1.4 var(--sans); cursor: pointer; }
+    .text-button:hover { color: #fdba74; text-decoration: underline; text-underline-offset: 3px; }
+    .recovery-note { margin: 12px 0 0; border: 1px solid rgba(251, 146, 60, .18); border-radius: 12px; padding: 11px 12px; background: rgba(249, 115, 22, .07); color: #d7c8b8; font-size: 11px; line-height: 1.65; }
+    .recovery-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 10px; }
+    .recovery-secondary { min-height: 40px; border: 1px solid #403a34; border-radius: 11px; padding: 0 10px; background: #171513; color: #d8d0c7; font: 600 10px/1.3 var(--sans); cursor: pointer; transition: border-color .2s ease, color .2s ease, background .2s ease; }
+    .recovery-secondary:hover { border-color: rgba(251, 146, 60, .45); background: rgba(249, 115, 22, .08); color: #fff; }
+    .recovery-return button { color: #fb923c; font: 600 11px/1.4 var(--sans); }
     .login-button {
       position: relative;
       display: flex;
@@ -266,31 +263,31 @@
       justify-content: center;
       gap: 10px;
       margin-top: 19px;
-      border: 1px solid #171816;
+      border: 1px solid #fb923c;
       border-radius: 13px;
-      background: #171816;
-      color: white;
+      background: linear-gradient(135deg, #fb923c, #f97316);
+      color: #1a110c;
       font: 600 12px/1 var(--sans);
       cursor: pointer;
-      box-shadow: 0 6px 16px rgba(18, 19, 17, .14);
+      box-shadow: 0 8px 20px rgba(249, 115, 22, .18);
       transition: transform .22s var(--ease), background .22s ease, box-shadow .22s ease, opacity .2s ease;
     }
     .login-button svg { width: 16px; height: 16px; transition: transform .22s var(--ease); }
-    .login-button:hover { transform: translateY(-2px); background: #30312e; box-shadow: 0 10px 24px rgba(18, 19, 17, .18); }
+    .login-button:hover { transform: translateY(-2px); background: linear-gradient(135deg, #fdba74, #fb923c); box-shadow: 0 12px 26px rgba(249, 115, 22, .26); }
     .login-button:hover svg { transform: translateX(3px); }
     .login-button:active { transform: translateY(0) scale(.985); }
     .login-button:disabled { cursor: wait; opacity: .65; transform: none; }
     .register-link {
       position: relative;
       margin: 0;
-      border-top: 1px solid rgba(31, 32, 29, .08);
+      border-top: 1px solid #39332e;
       padding: 18px 22px 23px;
-      color: #696b65;
+      color: #aaa39a;
       font-size: 11px;
       text-align: center;
     }
-    .register-link a { color: #242521; font-weight: 600; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-    .register-link a:hover { color: #696b65; }
+    .register-link a { color: #fb923c; font-weight: 700; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    .register-link a:hover { color: #fdba74; }
     .home-link {
       display: inline-flex;
       align-self: center;
@@ -298,13 +295,13 @@
       gap: 8px;
       margin-top: 0;
       padding: 10px;
-      color: #696b65;
+      color: #aaa39a;
       font-size: 11px;
       text-decoration: none;
       transition: color .2s ease, transform .2s var(--ease);
     }
     .home-link svg { width: 14px; height: 14px; transform: rotate(180deg); }
-    .home-link:hover { color: var(--ink); transform: translateX(-2px); }
+    .home-link:hover { color: #fb923c; transform: translateX(-2px); }
     @keyframes content-enter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes card-enter { from { opacity: 0; transform: translateY(18px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
     @keyframes backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
@@ -340,21 +337,21 @@
         align-items: center;
         justify-content: center;
         gap: 10px;
-        border: 1px solid #171816;
+        border: 1px solid #fb923c;
         border-radius: 15px;
-        background: #171816;
-        color: #fff;
-        box-shadow: 0 9px 24px rgba(18, 19, 17, .15);
+        background: linear-gradient(135deg, #fb923c, #f97316);
+        color: #1a110c;
+        box-shadow: 0 9px 24px rgba(249, 115, 22, .2);
         font: 600 12px/1 var(--sans);
         letter-spacing: .06em;
         cursor: pointer;
         transition: transform .22s var(--ease), background .22s ease, box-shadow .22s ease;
       }
       .mobile-login-button svg { width: 16px; height: 16px; transition: transform .22s var(--ease); }
-      .mobile-login-button:hover { transform: translateY(-2px); background: #30312e; box-shadow: 0 12px 28px rgba(18, 19, 17, .19); }
+      .mobile-login-button:hover { transform: translateY(-2px); background: linear-gradient(135deg, #fdba74, #fb923c); box-shadow: 0 12px 28px rgba(249, 115, 22, .28); }
       .mobile-login-button:hover svg { transform: translateX(3px); }
       .mobile-login-button:active { transform: scale(.985); }
-      .mobile-login-hint { margin: 0; color: #777972; font-size: 11px; text-align: center; }
+      .mobile-login-hint { margin: 0; color: #aaa39a; font-size: 11px; text-align: center; }
       .login-card { display: none; }
       .login-card.is-open {
         position: fixed;
@@ -381,14 +378,14 @@
         width: 34px;
         height: 34px;
         place-items: center;
-        border: 1px solid rgba(31, 32, 29, .1);
+        border: 1px solid #403a34;
         border-radius: 11px;
-        background: rgba(255, 255, 255, .66);
-        color: #555750;
+        background: #211f1c;
+        color: #eee8e2;
         cursor: pointer;
         transition: transform .2s var(--ease), background .2s ease;
       }
-      .login-card.is-open .login-close:hover { transform: rotate(5deg); background: #fff; }
+      .login-card.is-open .login-close:hover { transform: rotate(5deg); background: #302a24; }
       .login-close svg { width: 16px; height: 16px; }
       .login-backdrop:not([hidden]) {
         position: fixed;
@@ -396,7 +393,7 @@
         inset: 0;
         display: block;
         border: 0;
-        background: rgba(21, 22, 20, .28);
+        background: rgba(0, 0, 0, .72);
         backdrop-filter: blur(12px) saturate(120%);
         -webkit-backdrop-filter: blur(12px) saturate(120%);
         animation: backdrop-enter .22s ease both;
@@ -409,7 +406,7 @@
       .page-shell { width: calc(100% - 24px); }
       .content { gap: 27px; padding-inline: 4px; }
       .card-heading { padding: 25px 22px 15px; }
-      #login-form { padding: 8px 22px 17px; }
+      #login-form,.recovery-form { padding: 8px 22px 17px; }
       .register-link { padding-bottom: 20px; }
       .login-card.is-open .card-heading { padding-right: 60px; }
       .trust-strip { text-align: center; }
@@ -422,9 +419,8 @@
 <body>
   <main class="page-shell">
     <header class="site-header">
-      <a href="index.html" class="brand" aria-label="ShoopyMail beranda">
-        <span class="brand-mark" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M4 7.5 12 13l8-5.5"></path><rect x="3" y="5" width="18" height="14" rx="3"></rect></svg></span>
-        <span class="brand-copy"><span class="brand-name">Shoopy<span>Mail</span></span><span class="brand-caption">worker platform</span></span>
+      <a href="index.html" class="brand" aria-label="TugasKilat beranda">
+        <img src="assets/tugaskilat-wordmark.png" alt="TugasKilat" width="632" height="156" class="brand-logo">
       </a>
       <nav class="header-links" aria-label="Navigasi akun">
         <a href="login.html" aria-current="page">Masuk</a>
@@ -432,12 +428,12 @@
       </nav>
     </header>
     <div class="content">
-      <section class="intro" aria-label="Tentang ShoopyMail">
-        <p class="intro-kicker">ShoopyMail / Worker</p>
+      <section class="intro" aria-label="Tentang TugasKilat">
+        <p class="intro-kicker">TugasKilat / Worker</p>
         <h1>Selamat datang<br><span>kembali.</span></h1>
-        <p>Masuk ke akun ShoopyMail untuk melanjutkan pekerjaan, memantau akun, dan melihat status pemeriksaan QC.</p>
+        <p>Masuk ke akun TugasKilat untuk melanjutkan pekerjaan, memantau akun, dan melihat status pemeriksaan QC.</p>
         <div class="intro-points">
-          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>Portal worker ShoopyMail</span>
+          <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6l7-3Z"></path><path d="m9 12 2 2 4-4"></path></svg>Portal worker TugasKilat</span>
           <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"></path><path d="M8 9h8M8 13h6"></path><path d="m8 17 2 2 4-4"></path></svg>Pantau pekerjaan dan hasil pemeriksaan QC</span>
           <span><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z"></path><path d="M4 10h16M8 15h3"></path><path d="M7 4h13"></path></svg>Riwayat transaksi dapat dilihat dari dashboard</span>
         </div>
@@ -539,9 +535,16 @@
           <button class="login-close" id="close-login" type="button" aria-label="Tutup form login">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"></path></svg>
           </button>
-          <p class="card-kicker">Akun worker</p>
-          <h2 id="login-title">Masuk ke akun</h2>
-          <p>Silakan masuk untuk melanjutkan.</p>
+          <div id="login-heading">
+            <p class="card-kicker">Akun worker</p>
+            <h2 id="login-title">Masuk ke akun</h2>
+            <p>Silakan masuk untuk melanjutkan.</p>
+          </div>
+          <div id="recovery-heading" hidden>
+            <p class="card-kicker">Keamanan akun</p>
+            <h2 id="recovery-title">Lupa kata sandi?</h2>
+            <p>Verifikasi email untuk mengatur ulang kata sandi.</p>
+          </div>
         </header>
         <form id="login-form">
           <label class="field" for="email">
@@ -552,15 +555,47 @@
             <span>Password</span>
             <input id="password" name="password" type="password" autocomplete="current-password" required>
           </label>
+          <p class="forgot-password-row"><button id="open-recovery" class="text-button" type="button">Lupa kata sandi?</button></p>
           <p id="login-message" class="login-message" role="alert" aria-live="polite"></p>
           <button id="login-button" class="login-button" type="submit">Masuk <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
         </form>
-        <p class="register-link">Belum punya akun? <a href="daftar.html">Daftar di sini</a></p>
+        <form id="recovery-email-form" class="recovery-form" hidden>
+          <label class="field" for="recovery-email">
+            <span>Email terdaftar</span>
+            <input id="recovery-email" type="email" autocomplete="email" required>
+          </label>
+          <p class="recovery-note">Masukkan email yang digunakan saat mendaftar. Jika cocok dengan akun, kode OTP akan dikirim.</p>
+          <p id="recovery-email-message" class="login-message" role="alert" aria-live="polite"></p>
+          <button id="send-recovery-code" class="login-button" type="submit">Kirim kode OTP</button>
+        </form>
+        <form id="recovery-password-form" class="recovery-form" hidden>
+          <p id="recovery-email-note" class="recovery-note" aria-live="polite"></p>
+          <label class="field" for="recovery-code">
+            <span>Kode OTP</span>
+            <input id="recovery-code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          </label>
+          <label class="field" for="new-password">
+            <span>Kata sandi baru</span>
+            <input id="new-password" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
+          </label>
+          <label class="field" for="confirm-new-password">
+            <span>Konfirmasi kata sandi baru</span>
+            <input id="confirm-new-password" type="password" autocomplete="new-password" minlength="6" maxlength="72" required>
+          </label>
+          <p id="recovery-password-message" class="login-message" role="alert" aria-live="polite"></p>
+          <button id="reset-password-button" class="login-button" type="submit">Verifikasi &amp; ubah kata sandi</button>
+          <div class="recovery-actions">
+            <button id="resend-recovery-code" class="recovery-secondary" type="button">Kirim ulang kode</button>
+            <button id="change-recovery-email" class="recovery-secondary" type="button">Ganti email</button>
+          </div>
+        </form>
+        <p class="register-link" id="register-link">Belum punya akun? <a href="daftar.html">Daftar di sini</a></p>
+        <p class="register-link recovery-return" id="recovery-return" hidden><button id="back-to-login" class="text-button" type="button">Kembali ke login</button></p>
       </section>
     </div>
     <button class="login-backdrop" id="login-backdrop" type="button" aria-label="Tutup form login" hidden></button>
     <div class="trust-strip">
-      <strong>SINCE 2026</strong><span>·</span><span>ShoopyMail Worker Portal</span><span>·</span><span>Proses QC transparan</span><span>·</span><span>Bantuan Admin tersedia</span>
+      <strong>SINCE 2026</strong><span>·</span><span>TugasKilat Worker Portal</span><span>·</span><span>Proses QC transparan</span><span>·</span><span>Bantuan Admin tersedia</span>
     </div>
     <a href="index.html" class="home-link"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg>Kembali ke beranda</a>
   </main>
@@ -570,11 +605,34 @@
     const button = document.getElementById('login-button');
     const message = document.getElementById('login-message');
     const loginCard = document.getElementById('login-card');
+    const loginEmail = document.getElementById('email');
+    const loginPassword = document.getElementById('password');
+    const recoveryEmailForm = document.getElementById('recovery-email-form');
+    const recoveryPasswordForm = document.getElementById('recovery-password-form');
+    const recoveryEmail = document.getElementById('recovery-email');
+    const recoveryEmailMessage = document.getElementById('recovery-email-message');
+    const recoveryPasswordMessage = document.getElementById('recovery-password-message');
+    const recoveryEmailNote = document.getElementById('recovery-email-note');
+    const recoveryCode = document.getElementById('recovery-code');
+    const newPassword = document.getElementById('new-password');
+    const confirmNewPassword = document.getElementById('confirm-new-password');
+    const loginHeading = document.getElementById('login-heading');
+    const recoveryHeading = document.getElementById('recovery-heading');
+    const registerLink = document.getElementById('register-link');
+    const recoveryReturn = document.getElementById('recovery-return');
     const loginBackdrop = document.getElementById('login-backdrop');
     const openLoginButton = document.getElementById('open-login');
     const closeLoginButton = document.getElementById('close-login');
+    const openRecoveryButton = document.getElementById('open-recovery');
+    const backToLoginButton = document.getElementById('back-to-login');
+    const sendRecoveryButton = document.getElementById('send-recovery-code');
+    const resetPasswordButton = document.getElementById('reset-password-button');
+    const resendRecoveryButton = document.getElementById('resend-recovery-code');
+    const changeRecoveryEmailButton = document.getElementById('change-recovery-email');
     const mobileLoginQuery = window.matchMedia('(max-width: 760px)');
     const loginButtonLabel = button.innerHTML;
+    const sendRecoveryButtonLabel = sendRecoveryButton.textContent;
+    const resetPasswordButtonLabel = resetPasswordButton.textContent;
 
     function openLoginModal() {
       if (!mobileLoginQuery.matches) return;
@@ -599,6 +657,12 @@
     openLoginButton.addEventListener('click', openLoginModal);
     closeLoginButton.addEventListener('click', () => closeLoginModal());
     loginBackdrop.addEventListener('click', () => closeLoginModal());
+    openRecoveryButton.addEventListener('click', showRecoveryEmailForm);
+    backToLoginButton.addEventListener('click', showLoginForm);
+    changeRecoveryEmailButton.addEventListener('click', showRecoveryEmailForm);
+    recoveryEmailForm.addEventListener('submit', submitRecoveryEmail);
+    recoveryPasswordForm.addEventListener('submit', submitPasswordReset);
+    resendRecoveryButton.addEventListener('click', resendRecoveryCode);
     document.addEventListener('keydown', event => {
       if (!loginCard.classList.contains('is-open')) return;
       if (event.key === 'Escape') {
@@ -623,7 +687,157 @@
 
     function showLoginError(text) {
       message.textContent = text;
+      message.classList.remove('login-message--success');
       message.classList.remove('hidden');
+    }
+
+    function showLoginForm() {
+      form.hidden = false;
+      recoveryEmailForm.hidden = true;
+      recoveryPasswordForm.hidden = true;
+      loginHeading.hidden = false;
+      recoveryHeading.hidden = true;
+      registerLink.hidden = false;
+      recoveryReturn.hidden = true;
+      loginCard.setAttribute('aria-labelledby', 'login-title');
+      clearMessage(recoveryEmailMessage);
+      clearMessage(recoveryPasswordMessage);
+      if (recoveryEmail.value) loginEmail.value = recoveryEmail.value;
+    }
+
+    function showRecoveryEmailForm() {
+      form.hidden = true;
+      recoveryEmailForm.hidden = false;
+      recoveryPasswordForm.hidden = true;
+      loginHeading.hidden = true;
+      recoveryHeading.hidden = false;
+      registerLink.hidden = true;
+      recoveryReturn.hidden = false;
+      loginCard.setAttribute('aria-labelledby', 'recovery-title');
+      recoveryEmail.value = loginEmail.value.trim() || recoveryEmail.value;
+      clearMessage(message);
+      clearMessage(recoveryEmailMessage);
+      clearMessage(recoveryPasswordMessage);
+      window.requestAnimationFrame(() => recoveryEmail.focus());
+    }
+
+    function showRecoveryPasswordForm(email) {
+      form.hidden = true;
+      recoveryEmailForm.hidden = true;
+      recoveryPasswordForm.hidden = false;
+      loginHeading.hidden = true;
+      recoveryHeading.hidden = false;
+      registerLink.hidden = true;
+      recoveryReturn.hidden = false;
+      loginCard.setAttribute('aria-labelledby', 'recovery-title');
+      recoveryEmail.value = email;
+      recoveryEmailNote.textContent =
+        `Jika ${email} terdaftar, kode OTP akan dikirim. Kode berlaku selama 5 menit.`;
+      clearMessage(recoveryEmailMessage);
+      clearMessage(recoveryPasswordMessage);
+      recoveryCode.value = '';
+      newPassword.value = '';
+      confirmNewPassword.value = '';
+      window.requestAnimationFrame(() => recoveryCode.focus());
+    }
+
+    function clearMessage(element) {
+      element.textContent = '';
+      element.classList.add('hidden');
+      element.classList.remove('login-message--success');
+    }
+
+    function showRecoveryError(element, text) {
+      element.textContent = text;
+      element.classList.remove('login-message--success', 'hidden');
+    }
+
+    async function requestPasswordReset(action, payload) {
+      const response = await fetch(
+        `/.netlify/functions/password-reset-otp?action=${encodeURIComponent(action)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        }
+      );
+      let result;
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('Respons layanan pemulihan tidak valid.');
+      }
+      if (!response.ok) {
+        throw new Error(result.message || 'Permintaan pemulihan tidak dapat diproses.');
+      }
+      return result;
+    }
+
+    async function submitRecoveryEmail(event) {
+      event.preventDefault();
+      sendRecoveryButton.disabled = true;
+      sendRecoveryButton.textContent = 'Mengirim kode...';
+      clearMessage(recoveryEmailMessage);
+      try {
+        const email = recoveryEmail.value.trim();
+        await requestPasswordReset('send', { email });
+        showRecoveryPasswordForm(email);
+      } catch (error) {
+        showRecoveryError(recoveryEmailMessage, error.message || 'Kode OTP tidak dapat dikirim. Coba lagi nanti.');
+      } finally {
+        sendRecoveryButton.disabled = false;
+        sendRecoveryButton.textContent = sendRecoveryButtonLabel;
+      }
+    }
+
+    async function resendRecoveryCode() {
+      resendRecoveryButton.disabled = true;
+      const label = resendRecoveryButton.textContent;
+      resendRecoveryButton.textContent = 'Meminta kode...';
+      clearMessage(recoveryPasswordMessage);
+      try {
+        await requestPasswordReset('send', { email: recoveryEmail.value.trim() });
+        recoveryEmailNote.textContent =
+          `Jika ${recoveryEmail.value.trim()} terdaftar, kode OTP akan dikirim. Kode berlaku selama 5 menit.`;
+      } catch (error) {
+        showRecoveryError(recoveryPasswordMessage, error.message || 'Kode OTP tidak dapat dikirim. Coba lagi nanti.');
+      } finally {
+        resendRecoveryButton.disabled = false;
+        resendRecoveryButton.textContent = label;
+      }
+    }
+
+    async function submitPasswordReset(event) {
+      event.preventDefault();
+      clearMessage(recoveryPasswordMessage);
+      if (newPassword.value !== confirmNewPassword.value) {
+        showRecoveryError(recoveryPasswordMessage, 'Konfirmasi kata sandi baru tidak cocok.');
+        return;
+      }
+
+      resetPasswordButton.disabled = true;
+      resetPasswordButton.textContent = 'Memverifikasi...';
+      try {
+        const result = await requestPasswordReset('reset', {
+          email: recoveryEmail.value.trim(),
+          code: recoveryCode.value.trim(),
+          password: newPassword.value
+        });
+        loginEmail.value = recoveryEmail.value.trim();
+        loginPassword.value = '';
+        newPassword.value = '';
+        confirmNewPassword.value = '';
+        showLoginForm();
+        message.textContent = result.message || 'Kata sandi berhasil diperbarui. Silakan masuk.';
+        message.classList.add('login-message--success');
+        message.classList.remove('hidden');
+        window.requestAnimationFrame(() => loginPassword.focus());
+      } catch (error) {
+        showRecoveryError(recoveryPasswordMessage, error.message || 'Kata sandi belum dapat diperbarui.');
+      } finally {
+        resetPasswordButton.disabled = false;
+        resetPasswordButton.textContent = resetPasswordButtonLabel;
+      }
     }
 
     async function initializeLogin() {
@@ -649,6 +863,7 @@
       button.disabled = true;
       button.textContent = 'Memproses...';
       message.classList.add('hidden');
+      message.classList.remove('login-message--success');
       try {
         if (!window.supabaseClient) throw new Error('Layanan login belum siap. Muat ulang halaman.');
         const { data, error } = await window.supabaseClient.auth.signInWithPassword({
